@@ -41,7 +41,7 @@ h1{font-size:clamp(35px,9.600vw,68px);font-weight:900;line-height:1.02;letter-sp
 :lang(ar) h1,:lang(hi) h1,:lang(ur) h1,:lang(bn) h1,:lang(th) h1{line-height:1.4;letter-spacing:0}
 :lang(ko) h1,:lang(uk) h1,:lang(ja) h1,:lang(ru) h1{letter-spacing:-.025em;line-height:1.14;font-size:clamp(31px,8vw,58px)}
 [lang=ur-Latn] h1{line-height:1.02;letter-spacing:-.045em}
-:lang(ja){word-break:auto-phrase;line-break:strict}:lang(ko){word-break:keep-all}
+:lang(ja){word-break:auto-phrase;line-break:strict}:lang(zh){line-break:strict}:lang(zh) h1{letter-spacing:0;line-height:1.2}:lang(el) h1,:lang(hu) h1{letter-spacing:-.025em;font-size:clamp(31px,8vw,58px)}:lang(ko){word-break:keep-all}
 .sub{color:inherit;font-size:clamp(17px,2.2vw,20px);font-weight:500;margin:0;max-width:46ch;text-wrap:pretty}
 .phone{display:none}
 .desk{position:relative;padding-top:78px}

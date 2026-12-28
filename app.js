@@ -663,7 +663,7 @@ $('share').addEventListener('click', tellFriend);
 // Offer the visitor's own language. No redirect, so every language stays reachable.
 for (const code of navigator.languages || []) {
   let k = code.toLowerCase().split('-')[0];
-  k = { tl: 'fil', in: 'id' }[k] || k;
+  k = { tl: 'fil', in: 'id', zh: 'zh-Hant' }[k] || k;
   if (k === document.documentElement.lang) break;
   const link = document.querySelector(`.langs a[hreflang="${k}"]`);
   if (link) {

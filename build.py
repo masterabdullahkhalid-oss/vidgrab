@@ -9,10 +9,12 @@ from pathlib import Path
 
 from extra import N, ROMAN
 from guides import GUIDES
+from guides2 import GUIDES2, READS2
 from more import NEW, ORDER, P, X
 from score import S
 from langs import BY2, NEW2, PHOTOS2, SEARCHED
 from langs2 import BY3, NEW3, PHOTOS3
+from langs3 import BY4, NEW4, PHOTOS4
 
 ROOT = Path(__file__).resolve().parent
 BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
@@ -121,9 +123,10 @@ L.update(NEW)
 L = {k: {**L[k], **X[k], **P[k], **N[k]} for k in ORDER} | {'ur-Latn': {**ROMAN, **N['ur-Latn']}}
 for _k in L:
     L[_k]['s'] = S[_k]
-L |= NEW2 | NEW3
-PHOTOS |= PHOTOS2 | PHOTOS3
-BY |= BY2 | BY3
+L |= NEW2 | NEW3 | NEW4
+PHOTOS |= PHOTOS2 | PHOTOS3 | PHOTOS4
+BY |= BY2 | BY3 | BY4
+GUIDES += GUIDES2
 for _k, (_t, _h) in SEARCHED.items():
     L[_k]['t'] = (_t, L[_k]['t'][1])
     L[_k]['h'] = _h or L[_k]['h']
@@ -141,7 +144,7 @@ CSP = "default-src 'none'; script-src 'self' 'sha256-" + base64.b64encode(hashli
 CSS = re.sub(r'\s*([{};,>])\s*', r'\1', re.sub(r'/\*.*?\*/|\n', '', (ROOT / 'style.css').read_text('utf-8'))).replace(';}', '}')
 AD_CSS = '.ad{margin:56px auto 0;max-width:336px;min-height:300px;text-align:center}.ad small{display:block;margin-bottom:6px;font-size:12px;color:var(--muted);opacity:.75}.ad ins{display:block;height:280px}.ad:has(ins[data-ad-status=unfilled]),ins.adsbygoogle[data-ad-status=unfilled]{display:none!important}'
 js = lambda d: json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
-folder = lambda c: {'en': '', 'ur-Latn': 'roman-urdu/'}.get(c, c + '/')
+folder = lambda c: {'en': '', 'ur-Latn': 'roman-urdu/', 'zh-Hant': 'zh-tw/'}.get(c, c + '/')
 
 
 SKY = {'sound': '#ffd43f', 'photo': '#ff9fc2', 'ring': '#b8a8ff', 'score': '#ff8562'}  # each tool has its own colour, as in style.css
@@ -256,7 +259,7 @@ def page(c, end=''):
 '''
 
 
-READS = {'en': 'Helpful guides', 'ur-Latn': 'Tafseeli tareeqa'}
+READS = {'en': 'Helpful guides', 'ur-Latn': 'Tafseeli tareeqa'} | READS2
 
 
 def guide(g):
@@ -265,7 +268,7 @@ def guide(g):
     body = ''.join(f'<h2>{e(h)}</h2>' + ''.join('<ol>' + ''.join(f'<li>{e(y)}</li>' for y in x) + '</ol>' if isinstance(x, list) else f'<p>{e(x)}</p>' for x in items) for h, items in secs)
     home = root + folder(c)
     more = reads(c, root, slug) or reads('en', root)
-    schema = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': h1, 'description': desc, 'inLanguage': c, 'datePublished': DATE, 'dateModified': DATE, 'image': f'{BASE}og/en.jpg', 'author': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE + 'about.html'}, 'mainEntityOfPage': url},
+    schema = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': h1, 'description': desc, 'inLanguage': c, 'datePublished': DATE, 'dateModified': DATE, 'image': f'{BASE}og/{c}.jpg', 'author': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE + 'about.html'}, 'mainEntityOfPage': url},
               {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]}]
     return head(c, title, desc, url, root) + f'''
 <script type="application/ld+json">{js(schema)}</script>

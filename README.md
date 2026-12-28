@@ -18,7 +18,7 @@ Save public TikTok videos in your browser as MP4 or MP3. Free, with no account, 
 
 ## Languages
 
-English, Bahasa Indonesia, Bahasa Melayu, Português, Español, Français, Deutsch, Türkçe, العربية, हिन्दी, বাংলা, اردو, [Roman Urdu](https://masterabdullahkhalid-oss.github.io/vidgrab/roman-urdu/), Filipino, ไทย, Tiếng Việt, Русский, 日本語, Italiano, Українська, Polski, 한국어
+English, Bahasa Indonesia, Bahasa Melayu, Português, Español, Français, Deutsch, Türkçe, العربية, हिन्दी, বাংলা, اردو, [Roman Urdu](https://masterabdullahkhalid-oss.github.io/vidgrab/roman-urdu/), Filipino, ไทย, Tiếng Việt, Русский, 日本語, Italiano, Українська, Polski, 한국어, 繁體中文, Română, Magyar, Ελληνικά, Čeština
 
 ## Guides
 
@@ -36,7 +36,7 @@ There is also an [Android app](https://play.google.com/store/apps/details?id=com
 
 Static pages, no server. The link goes to TikWM and the file comes from TikTok's servers.
 
-- `python build.py` writes all pages. Texts are in `build.py`, `more.py`, `extra.py`, `score.py`, `langs.py`, `langs2.py` and `guides.py`.
+- `python build.py` writes all pages. Texts are in `build.py`, `more.py`, `extra.py`, `score.py`, `langs.py`, `langs2.py`, `langs3.py`, `guides2.py` and `guides.py`.
 - `app.js` finds and saves the file. `qr.js` draws the code and loads only when needed. `style.css` is copied into every page.
 - Raise `V` in `build.py` after changing `app.js`, `qr.js` or a picture.
 - After a push that changed texts, `python announce.py` tells Bing and the other IndexNow search engines.
