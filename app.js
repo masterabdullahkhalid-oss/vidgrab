@@ -17,7 +17,7 @@ const LINK = /(?:https?:\/\/)?(?:(?:www|m)\.tiktok\.com\/[^\s"'<>]+|(?:vm|vt)\.t
 
 function findLinks(text) {
   const out = new Set();
-  for (const m of (text || '').matchAll(LINK)) {
+  for (const m of (text || '').replace(/https?:\/\//gi, ' $&').matchAll(LINK)) {
     try {
       const u = new URL(/^https?:/i.test(m[0]) ? m[0] : 'https://' + m[0]);
       if (u.pathname.length > 1) out.add('https://' + u.hostname + u.pathname);
@@ -300,7 +300,7 @@ function fill(card, d, link) {
   count('play', d.play_count); count('heart', d.digg_count);
   if (d.create_time) who.append(el('span', '', new Intl.DateTimeFormat(LANG, { dateStyle: 'medium' }).format(d.create_time * 1000)));
   main.append(who);
-  card.post = { l: link, t: (d.title || '@' + user).slice(0, 80) };
+  card.post = { l: link, t: (d.title || '@' + user).slice(0, 80), d, cover };
   const name = ('VidGrab-' + (user || 'video') + '-' + d.id).replace(/[^\w.-]+/g, '_');
   const row = el('div', 'saves');
   if (photos.length) {
@@ -368,9 +368,17 @@ async function phoneCode(main, link, b) {
 // ---------- viral score ----------
 // Reactions for every 100 views, on a curve that never quite reaches 100: 5 gives 43, 10 gives 67, 20 gives 89.
 const reactions = d => ['digg_count', 'comment_count', 'share_count', 'collect_count'].reduce((n, k) => n + (d[k] > 0 ? d[k] : 0), 0) / d.play_count * 100;
-const scoreOf = rate => Math.max(1, Math.min(99, Math.round(100 * (1 - Math.exp(-rate / 9)))));
+const exact = rate => Math.max(1, Math.min(99, 100 * (1 - Math.exp(-rate / 9)))), scoreOf = rate => Math.round(exact(rate));
 const scorePage = () => new URL((MODE === 'video' ? './' : '../') + 'viral-score/', document.querySelector('link[rel=canonical]').href).href;
 
+// The picture behind a card, blurred and shaded. Returns the picture itself, or nothing when it cannot be read.
+async function picture(cover) {
+  if (cover) try { return await createImageBitmap(await (await fetch(cover, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) })).blob()); } catch { /* the card also works without it */ }
+}
+function drawIn(g, pic, x, y, w, h, grow = 1) {
+  const k = Math.max(w / pic.width, h / pic.height) * grow;
+  g.drawImage(pic, x + (w - pic.width * k) / 2, y + (h - pic.height * k) / 2, pic.width * k, pic.height * k);
+}
 function fitText(g, text, width, size, weight) {
   do { g.font = `${weight} ${size}px system-ui,"Segoe UI",Roboto,"Noto Sans",sans-serif`; size -= 2; } while (g.measureText(text).width > width && size > 18);
 }
@@ -379,10 +387,8 @@ async function paintScore(d, cover, score, rate) {
   c.width = W; c.height = H;
   if (document.documentElement.dir === 'rtl') g.direction = 'rtl';
   g.fillStyle = '#07131c'; g.fillRect(0, 0, W, H);
-  if (cover) try {
-    const pic = await createImageBitmap(await (await fetch(cover, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) })).blob()), k = Math.max(W / pic.width, H / pic.height) * 1.1;
-    g.filter = 'blur(26px)'; g.drawImage(pic, (W - pic.width * k) / 2, (H - pic.height * k) / 2, pic.width * k, pic.height * k); g.filter = 'none';
-  } catch { /* the card also works without the picture */ }
+  const pic = await picture(cover);
+  if (pic) { g.filter = 'blur(26px)'; drawIn(g, pic, 0, 0, W, H, 1.1); g.filter = 'none'; }
   const shade = g.createLinearGradient(0, 0, W, H);
   shade.addColorStop(0, 'rgba(5,66,78,.84)'); shade.addColorStop(.5, 'rgba(7,19,28,.8)'); shade.addColorStop(1, 'rgba(110,8,48,.86)');
   g.fillStyle = shade; g.fillRect(0, 0, W, H);
@@ -411,20 +417,11 @@ async function paintScore(d, cover, score, rate) {
   g.save(); g.direction = 'ltr'; g.fillStyle = '#7ff7e6'; fitText(g, scorePage().replace('https://', ''), 980, 36, 600); g.fillText(scorePage().replace('https://', '').replace(/\/$/, ''), mid, 1262); g.restore();
   return c;
 }
-async function scoreCard(card, d, cover, b) {
-  const main = card.querySelector('.main'), open = main.querySelector('.score');
-  if (open) { open.remove(); b.setAttribute('aria-expanded', 'false'); return; }
-  if (b.disabled) return;
-  b.disabled = true;
-  const rate = reactions(d), score = scoreOf(rate), c = await paintScore(d, cover, score, rate), blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9));
-  b.disabled = false;
-  b.setAttribute('aria-expanded', 'true');
-  c.setAttribute('role', 'img');
-  c.setAttribute('aria-label', `${T.score}: ${score} / 100`);
-  const box = el('div', 'panel score'), row = el('div', 'saves'), share = el('button', 'save main1', T.sharescore), keep = el('button', 'save', T.savepic);
-  const file = new File([blob], `viral-score-${score}.jpg`, { type: 'image/jpeg' }), link = `${scorePage()}#beat=${score}`, text = `${T.score}: ${score}/100. ${T.beat}`;
+// Share and save buttons under a card.
+function shareRow(blob, name, text, link) {
+  const row = el('div', 'saves'), share = el('button', 'save main1', T.sharescore), keep = el('button', 'save', T.savepic), file = new File([blob], name, { type: 'image/jpeg' });
   share.type = keep.type = 'button';
-  const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+  const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
   share.addEventListener('click', async () => {
     try {
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: text + ' ' + link });
@@ -435,14 +432,104 @@ async function scoreCard(card, d, cover, b) {
   });
   keep.addEventListener('click', () => { save(); keep.textContent = T.savepic + ' ✓'; hearts(keep); });
   row.append(share, keep);
+  return row;
+}
+const toJpeg = c => new Promise(r => c.toBlob(r, 'image/jpeg', .9));
+
+async function scoreCard(card, d, cover, b) {
+  const main = card.querySelector('.main'), open = main.querySelector('.score');
+  if (open) { open.remove(); b.setAttribute('aria-expanded', 'false'); return; }
+  if (b.disabled) return;
+  b.disabled = true;
+  const rate = reactions(d), score = scoreOf(rate), c = await paintScore(d, cover, score, rate), blob = await toJpeg(c);
+  b.disabled = false;
+  b.setAttribute('aria-expanded', 'true');
+  c.setAttribute('role', 'img');
+  c.setAttribute('aria-label', `${T.score}: ${score} / 100`);
+  const box = el('div', 'panel score'), row = shareRow(blob, `viral-score-${score}.jpg`, `${T.score}: ${score}/100. ${T.beat}`, `${scorePage()}#beat=${score}`), fight = el('button', 'save fight', '⚔ ' + T.vs[0]);
+  fight.type = 'button';
+  fight.addEventListener('click', () => callOut(card.post.l, d, score));
+  row.append(fight);
+  // Came from a friend's challenge: say who is ahead.
+  if (friend) box.append(el('p', 'verdict' + (score > friend ? ' won' : ''), `${score} : ${friend} · ${T.vs[score > friend ? 3 : score < friend ? 4 : 2]}`));
   box.append(c, row);
   main.querySelector('.extra').after(box);
   if (score >= 60) hearts(c);
 }
+
+// ---------- two videos against each other ----------
+let rival = ''; // the first video, while the page waits for the link of the second
+function callOut(link, d, score) {
+  rival = link;
+  document.querySelector('.dare')?.remove();
+  const p = el('p', 'dare vs'), who = el('bdi', '', d.author?.unique_id ? '@' + d.author.unique_id : 'TikTok');
+  p.append(who, ` ${score} ⚔ ?`);
+  form.before(p);
+  box.value = '';
+  grow();
+  p.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  box.focus({ preventScroll: true });
+}
+async function paintDuel(two) {
+  const W = 1080, H = 1350, c = el('canvas'), g = c.getContext('2d'), mid = W / 2, font = 'system-ui,"Segoe UI",Roboto,sans-serif', best = Math.sign(two[0].score - two[1].score);
+  c.width = W; c.height = H;
+  const pics = await Promise.all(two.map(x => picture(x.cover)));
+  if (document.documentElement.dir === 'rtl') g.direction = 'rtl';
+  g.fillStyle = '#ff8562'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#8a7bff'; g.beginPath(); g.moveTo(W * .62, 0); g.lineTo(W, 0); g.lineTo(W, H); g.lineTo(W * .38, H); g.fill();
+  g.textAlign = 'center'; g.fillStyle = '#14121f';
+  fitText(g, T.score, 960, 84, 800); g.fillText(T.score, mid, 130);
+  two.forEach((x, i) => {
+    const wins = best && (best > 0) === !i, w = 440, h = 590, left = i ? 580 : 60, top = 230, middle = left + w / 2;
+    g.save();
+    g.beginPath(); g.roundRect ? g.roundRect(left, top, w, h, 44) : g.rect(left, top, w, h);
+    g.lineWidth = wins ? 26 : 14; g.strokeStyle = wins ? '#ffd43f' : '#14121f'; g.stroke();
+    g.fillStyle = '#14121f'; g.fill(); g.clip();
+    if (pics[i]) drawIn(g, pics[i], left, top, w, h);
+    g.restore();
+    if (wins) { // the crown
+      const y = top + 14;
+      g.fillStyle = '#ffd43f'; g.strokeStyle = '#14121f'; g.lineWidth = 10; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(middle - 86, y); g.lineTo(middle - 104, y - 92); g.lineTo(middle - 46, y - 48); g.lineTo(middle, y - 112); g.lineTo(middle + 46, y - 48); g.lineTo(middle + 104, y - 92); g.lineTo(middle + 86, y); g.closePath(); g.stroke(); g.fill();
+    }
+    g.save(); g.direction = 'ltr'; g.fillStyle = '#14121f';
+    const user = x.d.author?.unique_id ? '@' + x.d.author.unique_id : 'TikTok';
+    fitText(g, user, w, 44, 700); g.fillText(user, middle, top + h + 72);
+    fitText(g, String(x.score), w - 20, 190, 800); g.fillText(x.score, middle, top + h + 238);
+    g.restore();
+    if (wins) { fitText(g, T.vs[1], w - 60, 48, 800); g.fillStyle = '#14121f'; g.fillText(T.vs[1], middle, top + h + 306); }
+  });
+  if (!best) { g.fillStyle = '#14121f'; fitText(g, T.vs[2], 500, 56, 800); g.fillText(T.vs[2], mid, 1130); }
+  g.fillStyle = '#e5134a'; g.strokeStyle = '#fff'; g.lineWidth = 12; g.beginPath(); g.arc(mid, 525, 82, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.save(); g.direction = 'ltr'; g.font = `800 72px ${font}`; g.fillText('VS', mid, 551); g.restore();
+  g.fillStyle = '#14121f'; g.fillRect(0, 1196, W, 154);
+  g.fillStyle = '#fff'; fitText(g, T.beat, 960, 52, 800); g.fillText(T.beat, mid, 1262);
+  const at = scorePage().replace('https://', '').replace(/\/$/, '');
+  g.save(); g.direction = 'ltr'; g.fillStyle = '#2fe3d5'; fitText(g, at, 980, 34, 600); g.fillText(at, mid, 1316); g.restore();
+  return c;
+}
+async function duel(cards) {
+  const two = cards.map(c => c.post).filter(p => p?.d?.play_count > 0).slice(0, 2).map(p => ({ ...p, score: scoreOf(reactions(p.d)) }));
+  if (two.length < 2) return;
+  // The same whole number twice: one decimal shows who is really ahead.
+  if (two[0].score === two[1].score) for (const x of two) x.score = Math.round(exact(reactions(x.d)) * 10) / 10;
+  const c = await paintDuel(two), li = el('li', 'card duel'), blob = await toJpeg(c), [a, b] = two, result = a.score === b.score ? T.vs[2] : `${T.vs[1]}: @${(a.score > b.score ? a : b).d.author?.unique_id || 'TikTok'}`;
+  c.setAttribute('role', 'img');
+  c.setAttribute('aria-label', `${a.score} : ${b.score}. ${result}`);
+  // Both links go after the #, so a friend sees the same battle and the site's server never gets them.
+  li.append(c, shareRow(blob, `battle-${a.score}-${b.score}.jpg`, `${a.score} : ${b.score}. ${result}. ${T.beat}`, `${scorePage()}#${encodeURIComponent(a.l + ' ' + b.l)}`));
+  list.prepend(li);
+  say(`${a.score} : ${b.score} · ${result}`);
+  li.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+  if (a.score !== b.score) hearts(c);
+}
+
 // Opened from a friend's challenge.
+let friend = 0;
 function dare() {
   const n = +(location.hash.match(/^#beat=(\d{1,2})$/) || [])[1];
   if (!n) return;
+  friend = n;
   document.querySelector('.dare')?.remove();
   form.before(el('p', 'dare', T.friend.replace('{n}', n)));
 }
@@ -496,7 +583,7 @@ async function cutter(card, name, urls, again, b) {
     const row = el('label', 'slide'), r = el('input'), o = el('output');
     r.type = 'range'; r.min = 0; r.max = end; r.step = .1; r.value = value;
     row.append(el('span', '', text), r, o);
-    r.show = () => { o.textContent = clock(+r.value) + '.' + Math.round(r.value * 10) % 10; };
+    r.show = () => { o.textContent = clock(+r.value) + '.' + Math.round(r.value * 10) % 10; r.setAttribute('aria-valuetext', o.textContent); };
     return row;
   };
   const a = slider(T.from, 0), z = slider(T.to, Math.min(end, 29)), from = a.children[1], to = z.children[1], least = Math.min(1, end);
@@ -547,7 +634,7 @@ function showRecent() {
 }
 function remember(card) {
   if (!card?.post) return;
-  try { localStorage.vgRecent = JSON.stringify([card.post, ...recall().filter(p => p.l !== card.post.l)].slice(0, 12)); } catch { return; }
+  try { localStorage.vgRecent = JSON.stringify([{ l: card.post.l, t: card.post.t }, ...recall().filter(p => p.l !== card.post.l)].slice(0, 12)); } catch { return; }
   showRecent();
 }
 $('forget').addEventListener('click', () => { try { localStorage.removeItem('vgRecent'); } catch { /* storage is off */ } showRecent(); });
@@ -573,7 +660,7 @@ async function load(card, link) {
 }
 
 function refresh() {
-  saveAllBtn.hidden = list.querySelectorAll('.card:not(.failed) .saves').length < 2;
+  saveAllBtn.hidden = list.querySelectorAll('.card:not(.failed) .main > .saves').length < 2;
 }
 
 let busy = false;
@@ -581,6 +668,8 @@ async function run(text) {
   if (busy) return;
   let links = findLinks(text);
   if (!links.length) { say(T.err_none, true); box.focus(); return; }
+  const battle = !!rival || (MODE === 'score' && links.length > 1);
+  if (rival) { links = [...new Set([rival, ...links])]; rival = ''; document.querySelector('.dare.vs')?.remove(); }
   const over = links.length > MAX_LINKS;
   links = links.slice(0, MAX_LINKS);
   busy = true;
@@ -603,6 +692,7 @@ async function run(text) {
   busy = false;
   $('go').disabled = false;
   refresh();
+  if (battle) duel(cards);
 }
 
 // The box grows with the list of links.
@@ -622,7 +712,7 @@ if (navigator.clipboard?.readText) {
 
 saveAllBtn.addEventListener('click', async () => {
   saveAllBtn.disabled = true;
-  for (const row of list.querySelectorAll('.saves')) {
+  for (const row of list.querySelectorAll('.main > .saves')) {
     const photos = MODE === 'sound' || MODE === 'ring' ? [] : row.querySelectorAll('.photo');
     for (const b of photos.length ? photos : [row.querySelector(MODE === 'ring' ? '.save.sound' : '.save')]) if (b) { await b.save(); await wait(400); }
   }

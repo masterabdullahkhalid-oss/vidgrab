@@ -9,6 +9,7 @@ from pathlib import Path
 
 from extra import N, ROMAN
 from guides import GUIDES
+from versus import VS
 from guides2 import GUIDES2, READS2
 from more import NEW, ORDER, P, X
 from score import S
@@ -39,7 +40,7 @@ DATE = '2026-12-28'
 
 KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste cover all photos'.split()
 KEYS2 = 'copy copied cut from to listen savecut recent clear phone scan theme'.split()
-KEYS3 = 'score sharescore savepic rate beat friend views likes comments shares levels'.split()
+KEYS3 = 'score sharescore savepic rate beat friend views likes comments shares levels vs'.split()
 # Shown on iPhone and iPad after a save: opens the share sheet, where Save Video puts the file in Photos.
 PHOTOS = {'en': 'Save to Photos', 'id': 'Simpan ke Foto', 'ms': 'Simpan ke Foto', 'pt': 'Salvar em Fotos', 'es': 'Guardar en Fotos', 'fr': 'Enregistrer dans Photos', 'de': 'In Fotos sichern', 'tr': 'Fotoğraflar’a kaydet',
           'ar': 'حفظ في الصور', 'hi': 'फ़ोटो में सेव करें', 'bn': 'ফটোতে সেভ করুন', 'ur': 'تصاویر میں محفوظ کریں', 'fil': 'I-save sa Photos', 'th': 'บันทึกไปยังรูปภาพ', 'vi': 'Lưu vào Ảnh', 'ur-Latn': 'Photos mein save karein'}
@@ -253,7 +254,7 @@ def page(c, end=''):
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a></div></footer>
 <template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
-<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']])))}</script>
+<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c]])))}</script>
 <script src="{root}app.js?v={V}"></script>
 </body></html>
 '''
