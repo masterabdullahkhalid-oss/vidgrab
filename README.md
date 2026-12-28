@@ -37,6 +37,6 @@ There is also an [Android app](https://play.google.com/store/apps/details?id=com
 Static pages, no server. The link goes to TikWM and the file comes from TikTok's servers.
 
 - `python build.py` writes all pages. Texts are in `build.py`, `more.py`, `extra.py`, `score.py`, `versus.py`, `langs.py`, `langs2.py`, `langs3.py`, `guides2.py` and `guides.py`.
-- `app.js` finds and saves the file. `qr.js` draws the code and loads only when needed. `style.css` is copied into every page.
-- Raise `V` in `build.py` after changing `app.js`, `qr.js` or a picture.
+- `app.js` finds and saves the file. `qr.js` draws the code and `clip.js` makes the MP4 of a score; both load only when needed. `style.css` is copied into every page.
+- Raise `V` in `build.py` after changing `app.js`, `qr.js`, `clip.js` or a picture.
 - After a push that changed texts, `python announce.py` tells Bing and the other IndexNow search engines.

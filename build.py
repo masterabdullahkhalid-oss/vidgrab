@@ -23,7 +23,7 @@ BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
 APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&referrer=utm_source%3Dvidgrab_web%26utm_medium%3D'
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
 MAIL = 'masterabdullahkhalid@gmail.com'
-V = 9
+V = 10
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -154,7 +154,7 @@ SKY = {'sound': '#ffd43f', 'photo': '#ff9fc2', 'ring': '#b8a8ff', 'score': '#ff8
 def head(lang, title, desc, url, root, extra='', mode='', ads=False):
     ads = ads and ADS
     policy = ADS_CODE if ads else f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
-    card = f'{BASE}og/{lang}.jpg?v={V}'
+    card = f'{BASE}og/{"score-" if mode == "score" else ""}{lang}.jpg?v={V}'
     return f'''<!doctype html>
 <html lang="{lang}"{' dir="rtl"' if lang in RTL else ''} data-root="{root}"{mode and f' data-mode="{mode}"'}><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

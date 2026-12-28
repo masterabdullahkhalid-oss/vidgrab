@@ -342,17 +342,18 @@ function fill(card, d, link) {
 }
 
 // ---------- open the same post on a phone ----------
-let qrReady;
-const qrCode = () => qrReady ||= new Promise((ok, no) => {
+// Parts that few visitors need are fetched when they are first used.
+const helpers = {};
+const helper = file => helpers[file] ||= new Promise((ok, no) => {
   const s = document.createElement('script');
-  s.src = document.documentElement.dataset.root + 'qr.js?v=' + new URL(document.currentScript?.src || document.querySelector('script[src*="app.js"]').src).searchParams.get('v');
-  s.onload = ok; s.onerror = () => { qrReady = null; no(); };
+  s.src = document.documentElement.dataset.root + file + '?v=' + new URL(document.querySelector('script[src*="app.js"]').src).searchParams.get('v');
+  s.onload = ok; s.onerror = () => { delete helpers[file]; s.remove(); no(); };
   document.head.append(s);
 });
 async function phoneCode(main, link, b) {
   const open = main.querySelector('.scan');
   if (open) { open.remove(); b.setAttribute('aria-expanded', 'false'); return; }
-  try { await qrCode(); } catch { say(T.err_net, true); return; }
+  try { await helper('qr.js'); } catch { say(T.err_net, true); return; }
   if (main.querySelector('.scan')) return;
   // After the #, so the link is never sent to the server that hosts this page.
   const m = QR.encode(document.querySelector('link[rel=canonical]').href + '#' + link), c = el('canvas'), g = c.getContext('2d'), k = 4;
@@ -379,19 +380,28 @@ function drawIn(g, pic, x, y, w, h, grow = 1) {
   const k = Math.max(w / pic.width, h / pic.height) * grow;
   g.drawImage(pic, x + (w - pic.width * k) / 2, y + (h - pic.height * k) / 2, pic.width * k, pic.height * k);
 }
+// Blurring is slow, so it is done once and small.
+function soften(pic, w, h) {
+  const c = el('canvas'), g = c.getContext('2d');
+  c.width = w / 4; c.height = h / 4;
+  g.filter = 'blur(7px)';
+  drawIn(g, pic, 0, 0, c.width, c.height, 1.1);
+  return c;
+}
 function fitText(g, text, width, size, weight) {
   do { g.font = `${weight} ${size}px system-ui,"Segoe UI",Roboto,"Noto Sans",sans-serif`; size -= 2; } while (g.measureText(text).width > width && size > 18);
 }
-async function paintScore(d, cover, score, rate) {
-  const W = 1080, H = 1350, c = el('canvas'), g = c.getContext('2d'), mid = W / 2;
-  c.width = W; c.height = H;
+// Both cards are 1080 x 1350. In a clip they stand in the middle of a tall picture, so the background reaches `more` further up and down.
+// p runs from 0 to 1 while the numbers count up; end is the last moment, when the result appears.
+function drawScore(g, post, p = 1, end = 1, more = 0) {
+  const { d, pic, score, rate } = post;
+  const W = 1080, H = 1350, mid = W / 2;
   if (document.documentElement.dir === 'rtl') g.direction = 'rtl';
-  g.fillStyle = '#07131c'; g.fillRect(0, 0, W, H);
-  const pic = await picture(cover);
-  if (pic) { g.filter = 'blur(26px)'; drawIn(g, pic, 0, 0, W, H, 1.1); g.filter = 'none'; }
+  g.fillStyle = '#07131c'; g.fillRect(0, -more, W, H + 2 * more);
+  if (pic) g.drawImage(post['soft' + more] ||= soften(pic, W, H + 2 * more), 0, -more, W, H + 2 * more);
   const shade = g.createLinearGradient(0, 0, W, H);
   shade.addColorStop(0, 'rgba(5,66,78,.84)'); shade.addColorStop(.5, 'rgba(7,19,28,.8)'); shade.addColorStop(1, 'rgba(110,8,48,.86)');
-  g.fillStyle = shade; g.fillRect(0, 0, W, H);
+  g.fillStyle = shade; g.fillRect(0, -more, W, H + 2 * more);
   g.textAlign = 'center'; g.fillStyle = '#fff';
   fitText(g, T.score, 900, 76, 800); g.fillText(T.score, mid, 132);
   const user = d.author?.unique_id ? '@' + d.author.unique_id : '';
@@ -401,12 +411,14 @@ async function paintScore(d, cover, score, rate) {
   paint.addColorStop(0, '#35e4e0'); paint.addColorStop(.55, '#8a7bff'); paint.addColorStop(1, '#ff4672');
   g.lineCap = 'round'; g.lineWidth = 46;
   g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(mid, y, r, from, from + all); g.stroke();
-  g.strokeStyle = paint; g.beginPath(); g.arc(mid, y, r, from, from + all * score / 100); g.stroke();
-  g.save(); g.direction = 'ltr'; g.fillStyle = '#fff'; g.font = '800 226px system-ui,"Segoe UI",Roboto,sans-serif'; g.fillText(score, mid, y + 74);
+  g.strokeStyle = paint; g.beginPath(); g.arc(mid, y, r, from, from + Math.max(.001, all * score * p / 100)); g.stroke();
+  g.save(); g.direction = 'ltr'; g.fillStyle = '#fff'; g.font = '800 226px system-ui,"Segoe UI",Roboto,sans-serif'; g.fillText(Math.round(score * p), mid, y + 74);
   g.fillStyle = '#b9d3da'; g.font = '600 50px system-ui,"Segoe UI",Roboto,sans-serif'; g.fillText('/ 100', mid, y + 146); g.restore();
+  g.globalAlpha = end;
   const level = T.levels[score < 35 ? 0 : score < 60 ? 1 : score < 80 ? 2 : 3];
   g.fillStyle = '#fff'; fitText(g, level, 800, 72, 800); g.fillText(level, mid, y + 292);
   g.fillStyle = '#b9d3da'; const line = `${new Intl.NumberFormat(LANG, { maximumFractionDigits: 1 }).format(rate)} ${T.rate}`; fitText(g, line, 940, 40, 500); g.fillText(line, mid, y + 352);
+  g.globalAlpha = 1;
   [[T.views, d.play_count], [T.likes, d.digg_count], [T.comments, d.comment_count], [T.shares, d.share_count]].forEach(([name, n], i) => {
     const x = 60 + i * 243;
     g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect ? g.roundRect(x, 922, 231, 138, 30) : g.rect(x, 922, 231, 138); g.fill();
@@ -415,6 +427,11 @@ async function paintScore(d, cover, score, rate) {
   });
   g.fillStyle = '#fff'; fitText(g, T.beat, 940, 66, 800); g.fillText(T.beat, mid, 1168);
   g.save(); g.direction = 'ltr'; g.fillStyle = '#7ff7e6'; fitText(g, scorePage().replace('https://', ''), 980, 36, 600); g.fillText(scorePage().replace('https://', '').replace(/\/$/, ''), mid, 1262); g.restore();
+}
+function still(draw, post) {
+  const c = el('canvas');
+  c.width = 1080; c.height = 1350;
+  draw(c.getContext('2d'), post);
   return c;
 }
 // Share and save buttons under a card.
@@ -434,6 +451,46 @@ function shareRow(blob, name, text, link) {
   row.append(share, keep);
   return row;
 }
+// ---------- the card as a short clip with sound, for TikTok, Shorts and status ----------
+const ease = x => 1 - (1 - Math.max(0, Math.min(1, x))) ** 3;
+function tune(a) {
+  const note = (at, pitch, long, loud, kind = 'triangle') => {
+    const o = a.createOscillator(), v = a.createGain();
+    o.type = kind; o.frequency.value = pitch;
+    v.gain.setValueAtTime(loud, at); v.gain.exponentialRampToValueAtTime(.001, at + long);
+    o.connect(v).connect(a.destination); o.start(at); o.stop(at + long);
+  };
+  note(.5, 110, .5, .6); // the two pictures meet
+  for (let i = 0; i < 22; i++) note(1.1 + i * .1, 440 + i * 26, .07, .12, 'square'); // the numbers count up
+  [523, 659, 784, 1047].forEach((f, i) => note(3.5 + i * .09, f, 1.6, .2)); // the result
+}
+const film = (draw, post, onProgress) => Clip.make(6.5, (g, t) => {
+  const more = 285; // 720 x 1280, with the card in the middle
+  g.setTransform(2 / 3, 0, 0, 2 / 3, 0, more * 2 / 3);
+  draw(g, post, ease((t - 1.1) / 2.2), ease((t - 3.4) / .5), more, ease(t / .6));
+}, tune, onProgress);
+function filmButton(draw, post, name) {
+  if (!window.VideoEncoder) return [];
+  const b = el('button', 'save film', T.vs[5]);
+  b.type = 'button';
+  b.hidden = true;
+  helper('clip.js').then(() => Clip.pick()).then(ok => { b.hidden = !ok; }).catch(() => {});
+  b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      const blob = await film(draw, post, p => { b.textContent = `${T.vs[5]} ${p}%`; b.style.setProperty('--p', p + '%'); }), a = document.createElement('a');
+      if (blob.size < 1000) throw new Error('empty');
+      a.href = URL.createObjectURL(blob); a.download = name + '.mp4';
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      b.textContent = T.vs[5] + ' ✓';
+      say(T.saved); hearts(b); photosButton(b, blob, name + '.mp4');
+    } catch { b.textContent = T.vs[5]; say(T.err_save, true); }
+    b.disabled = false;
+    b.style.removeProperty('--p');
+  });
+  return [b];
+}
 const toJpeg = c => new Promise(r => c.toBlob(r, 'image/jpeg', .9));
 
 async function scoreCard(card, d, cover, b) {
@@ -441,7 +498,7 @@ async function scoreCard(card, d, cover, b) {
   if (open) { open.remove(); b.setAttribute('aria-expanded', 'false'); return; }
   if (b.disabled) return;
   b.disabled = true;
-  const rate = reactions(d), score = scoreOf(rate), c = await paintScore(d, cover, score, rate), blob = await toJpeg(c);
+  const rate = reactions(d), score = scoreOf(rate), post = { d, score, rate, pic: await picture(cover) }, c = still(drawScore, post), blob = await toJpeg(c);
   b.disabled = false;
   b.setAttribute('aria-expanded', 'true');
   c.setAttribute('role', 'img');
@@ -449,7 +506,7 @@ async function scoreCard(card, d, cover, b) {
   const box = el('div', 'panel score'), row = shareRow(blob, `viral-score-${score}.jpg`, `${T.score}: ${score}/100. ${T.beat}`, `${scorePage()}#beat=${score}`), fight = el('button', 'save fight', '⚔ ' + T.vs[0]);
   fight.type = 'button';
   fight.addEventListener('click', () => callOut(card.post.l, d, score));
-  row.append(fight);
+  row.append(...filmButton(drawScore, post, `viral-score-${score}`), fight);
   // Came from a friend's challenge: say who is ahead.
   if (friend) box.append(el('p', 'verdict' + (score > friend ? ' won' : ''), `${score} : ${friend} · ${T.vs[score > friend ? 3 : score < friend ? 4 : 2]}`));
   box.append(c, row);
@@ -470,54 +527,62 @@ function callOut(link, d, score) {
   p.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
   box.focus({ preventScroll: true });
 }
-async function paintDuel(two) {
-  const W = 1080, H = 1350, c = el('canvas'), g = c.getContext('2d'), mid = W / 2, font = 'system-ui,"Segoe UI",Roboto,sans-serif', best = Math.sign(two[0].score - two[1].score);
-  c.width = W; c.height = H;
-  const pics = await Promise.all(two.map(x => picture(x.cover)));
+function drawDuel(g, two, p = 1, end = 1, more = 0, come = 1) {
+  const W = 1080, H = 1350, mid = W / 2, font = 'system-ui,"Segoe UI",Roboto,sans-serif', best = Math.sign(two[0].score - two[1].score);
   if (document.documentElement.dir === 'rtl') g.direction = 'rtl';
-  g.fillStyle = '#ff8562'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#8a7bff'; g.beginPath(); g.moveTo(W * .62, 0); g.lineTo(W, 0); g.lineTo(W, H); g.lineTo(W * .38, H); g.fill();
+  g.fillStyle = '#ff8562'; g.fillRect(0, -more, W, H + 2 * more);
+  g.fillStyle = '#8a7bff'; g.beginPath(); g.moveTo(W * .62 + more * .178, -more); g.lineTo(W, -more); g.lineTo(W, H + more); g.lineTo(W * .38 - more * .178, H + more); g.fill();
   g.textAlign = 'center'; g.fillStyle = '#14121f';
   fitText(g, T.score, 960, 72, 800); g.fillText(T.score, mid, 92);
   two.forEach((x, i) => {
-    const wins = best && (best > 0) === !i, w = 440, h = 590, left = i ? 580 : 60, top = 230, middle = left + w / 2;
+    const wins = end > 0 && best && (best > 0) === !i, w = 440, h = 590, left = (i ? 580 : 60) + (i ? 1 : -1) * (1 - come) * 560, top = 230, middle = left + w / 2;
     g.save();
     g.beginPath(); g.roundRect ? g.roundRect(left, top, w, h, 44) : g.rect(left, top, w, h);
     g.lineWidth = wins ? 26 : 14; g.strokeStyle = wins ? '#ffd43f' : '#14121f'; g.stroke();
     g.fillStyle = '#14121f'; g.fill(); g.clip();
-    if (pics[i]) drawIn(g, pics[i], left, top, w, h);
+    if (x.pic) drawIn(g, x.pic, left, top, w, h);
     g.restore();
     if (wins) { // the crown
-      const y = top + 14;
+      const y = top + 14 - (1 - end) * 260;
       g.fillStyle = '#ffd43f'; g.strokeStyle = '#14121f'; g.lineWidth = 10; g.lineJoin = 'round';
       g.beginPath(); g.moveTo(middle - 86, y); g.lineTo(middle - 104, y - 92); g.lineTo(middle - 46, y - 48); g.lineTo(middle, y - 112); g.lineTo(middle + 46, y - 48); g.lineTo(middle + 104, y - 92); g.lineTo(middle + 86, y); g.closePath(); g.stroke(); g.fill();
     }
     g.save(); g.direction = 'ltr'; g.fillStyle = '#14121f';
     const user = x.d.author?.unique_id ? '@' + x.d.author.unique_id : 'TikTok';
     fitText(g, user, w, 44, 700); g.fillText(user, middle, top + h + 72);
-    fitText(g, String(x.score), w - 20, 190, 800); g.fillText(x.score, middle, top + h + 238);
+    fitText(g, String(x.score), w - 20, 190, 800); g.fillText(p < 1 ? Math.round(x.score * p) : x.score, middle, top + h + 238);
     g.restore();
     if (wins) { fitText(g, T.vs[1], w - 60, 48, 800); g.fillStyle = '#14121f'; g.fillText(T.vs[1], middle, top + h + 306); }
   });
-  if (!best) { g.fillStyle = '#14121f'; fitText(g, T.vs[2], 500, 56, 800); g.fillText(T.vs[2], mid, 1130); }
-  g.fillStyle = '#e5134a'; g.strokeStyle = '#fff'; g.lineWidth = 12; g.beginPath(); g.arc(mid, 525, 82, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = '#fff'; g.save(); g.direction = 'ltr'; g.font = `800 72px ${font}`; g.fillText('VS', mid, 551); g.restore();
-  g.fillStyle = '#14121f'; g.fillRect(0, 1196, W, 154);
+  if (!best && end > 0) { g.fillStyle = '#14121f'; fitText(g, T.vs[2], 500, 56, 800); g.fillText(T.vs[2], mid, 1130); }
+  g.fillStyle = '#e5134a'; g.strokeStyle = '#fff'; g.lineWidth = 12; g.beginPath(); g.arc(mid, 525, 82 * come, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.save(); g.direction = 'ltr'; g.font = `800 ${Math.round(72 * come) || 1}px ${font}`; g.fillText('VS', mid, 551); g.restore();
+  g.fillStyle = '#14121f'; g.fillRect(0, 1196, W, 154 + more);
   g.fillStyle = '#fff'; fitText(g, T.beat, 960, 52, 800); g.fillText(T.beat, mid, 1262);
   const at = scorePage().replace('https://', '').replace(/\/$/, '');
   g.save(); g.direction = 'ltr'; g.fillStyle = '#2fe3d5'; fitText(g, at, 980, 34, 600); g.fillText(at, mid, 1316); g.restore();
-  return c;
 }
 async function duel(cards) {
-  const two = cards.map(c => c.post).filter(p => p?.d?.play_count > 0).slice(0, 2).map(p => ({ ...p, score: scoreOf(reactions(p.d)) }));
-  if (two.length < 2) return;
+  const all = cards.map(c => c.post).filter(p => p?.d?.play_count > 0).map(p => ({ ...p, score: scoreOf(reactions(p.d)) }));
+  if (all.length < 2) return;
+  // Three or more: the two best fight, and everybody gets a place in the list.
+  if (all.length > 2) all.sort((a, b) => exact(reactions(b.d)) - exact(reactions(a.d)));
+  const two = all.slice(0, 2);
   // The same whole number twice: one decimal shows who is really ahead.
   if (two[0].score === two[1].score) for (const x of two) x.score = Math.round(exact(reactions(x.d)) * 10) / 10;
-  const c = await paintDuel(two), li = el('li', 'card duel'), blob = await toJpeg(c), [a, b] = two, result = a.score === b.score ? T.vs[2] : `${T.vs[1]}: @${(a.score > b.score ? a : b).d.author?.unique_id || 'TikTok'}`;
+  await Promise.all(two.map(async x => { x.pic = await picture(x.cover); }));
+  const c = still(drawDuel, two), li = el('li', 'card duel'), blob = await toJpeg(c), [a, b] = two, result = a.score === b.score ? T.vs[2] : `${T.vs[1]}: @${(a.score > b.score ? a : b).d.author?.unique_id || 'TikTok'}`;
   c.setAttribute('role', 'img');
   c.setAttribute('aria-label', `${a.score} : ${b.score}. ${result}`);
   // Both links go after the #, so a friend sees the same battle and the site's server never gets them.
-  li.append(c, shareRow(blob, `battle-${a.score}-${b.score}.jpg`, `${a.score} : ${b.score}. ${result}. ${T.beat}`, `${scorePage()}#${encodeURIComponent(a.l + ' ' + b.l)}`));
+  const row = shareRow(blob, `battle-${a.score}-${b.score}.jpg`, `${a.score} : ${b.score}. ${result}. ${T.beat}`, `${scorePage()}#${encodeURIComponent(a.l + ' ' + b.l)}`);
+  row.append(...filmButton(drawDuel, two, `battle-${a.score}-${b.score}`));
+  li.append(c, row);
+  if (all.length > 2) {
+    const places = el('ol', 'places');
+    all.forEach(x => { const p = el('li'), name = el('span', '', x.t); name.dir = 'auto'; p.append(name, el('b', '', String(x.score))); places.append(p); });
+    li.append(places);
+  }
   list.prepend(li);
   say(`${a.score} : ${b.score} · ${result}`);
   li.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
