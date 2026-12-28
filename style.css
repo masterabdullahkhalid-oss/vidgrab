@@ -23,8 +23,8 @@ textarea{display:block;width:100%;min-height:84px;resize:vertical;padding:14px;b
 textarea::placeholder{color:#8aa6b0}
 .go{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 button{font:inherit;cursor:pointer}
-.go button{min-height:50px;padding:10px 22px;border-radius:12px;font-weight:700;border:1px solid transparent}
-#go{background:var(--cyan);color:var(--ink);flex:1 1 200px}
+.go button{min-height:50px;padding:10px 18px;border-radius:12px;font-weight:700;border:1px solid transparent}
+#go{background:var(--cyan);color:var(--ink);flex:1 1 150px}
 #go:hover{background:#6ff0ed}
 #paste{background:transparent;color:var(--text);border-color:#47707f}
 #paste:hover{border-color:var(--cyan)}
@@ -67,7 +67,10 @@ summary{cursor:pointer;padding:14px 0;font-weight:600}
 details p{margin:0 0 16px;color:var(--muted)}
 .app{display:flex;align-items:center;gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
 .app h2{font-size:20px;margin:0 0 4px}.app p{margin:0 0 10px;color:var(--muted)}
-.app a{font-weight:700}
+.install{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 22px;border-radius:12px;background:var(--cyan);color:var(--ink);font-weight:700;text-align:center;text-decoration:none}
+.install:hover{background:#6ff0ed}
+.promo{border-color:var(--cyan)}
+.promo h2{font-size:18px}
 .doc{padding-top:30px;max-width:72ch}.doc h1{font-size:34px}
 footer{border-top:1px solid var(--line);margin-top:60px;padding:24px 0 40px;font-size:14px;color:var(--muted)}
 .langs{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:12px}

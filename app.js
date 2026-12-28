@@ -92,6 +92,13 @@ async function getBlob(urls, onProgress) {
   return null;
 }
 
+// After a save, show the Android app once under that video. It cannot be installed on an iPhone or iPad.
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function offerApp(card) {
+  if (isApple || !card || list.querySelector('.promo')) return;
+  card.after($('promo').content.cloneNode(true));
+}
+
 function saveButton(name, label, bytes, urls, kind) {
   const b = el('button', 'save ' + kind);
   b.type = 'button';
@@ -125,6 +132,7 @@ function saveButton(name, label, bytes, urls, kind) {
     b.classList.add('done');
     text.textContent = label + ' ✓';
     say(T.saved);
+    offerApp(b.closest('.card'));
   };
   b.addEventListener('click', b.save);
   return b;
@@ -202,6 +210,11 @@ async function run(text) {
   for (let i = 0; i < links.length; i++) {
     say(links.length > 1 ? `${i + 1} / ${links.length}` : T.loading);
     if (await load(cards[i], links[i])) ok++;
+    // On a phone the result starts below the screen, so bring it into view.
+    if (i === 0 && cards[0].getBoundingClientRect().bottom > innerHeight) {
+      box.blur();
+      $('results').previousElementSibling.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
   }
   say(over ? T.max : links.length > 1 ? `${ok} / ${links.length}` + (ok === links.length ? ' ✓' : '') : '', over);
   busy = false;

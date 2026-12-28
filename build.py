@@ -5,10 +5,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
-APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab'
+# The referrer tag lets Play Console count installs that came from this page.
+APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&referrer=utm_source%3Dvidgrab_web%26utm_medium%3D'
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
 MAIL = 'masterabdullahkhalid@gmail.com'
-V = 2
+V = 4
 DATE = '2026-12-28'
 
 KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste'.split()
@@ -123,10 +124,11 @@ def page(c):
 <section><h2>{e(t['how'])}</h2><ol class="steps">{''.join(f'<li>{e(x)}</li>' for x in t['steps'])}</ol></section>
 <section><h2>{e(t['know_h'])}</h2><ul class="know">{''.join(f'<li>{e(x)}</li>' for x in t['know'])}</ul></section>
 <section><h2>{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in t['faq'])}</section>
-<section class="app"><img src="{root}icon-192.png" alt="" width="72" height="72"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a href="{APP_PLAY}">{e(t['app_b'])}</a></div></section>
+<section class="app"><img src="{root}icon-192.png" alt="" width="72" height="72"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}page">{e(t['app_b'])}</a></div></section>
 </main>
 <footer><div class="wrap"><nav class="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a></div></footer>
+<template id="promo"><li class="app promo"><img src="{root}icon-192.png" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a></div></li></template>
 <script type="application/json" id="i18n">{js(dict(zip(KEYS, t['ui'])))}</script>
 <script src="{root}app.js?v={V}"></script>
 </body></html>
@@ -140,7 +142,7 @@ PRIVACY = f'''
 <h2>What happens to your link</h2>
 <p>VidGrab Web runs in your browser. We have no server, no account system, no ads and no analytics on this page, and we do not receive or keep your links or files.</p>
 <ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page and receives your IP address, as any web host does.</li></ul>
-<p>These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
+<p>The Google Play links on this page carry a tag that says the visit came from here. These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
 <h2>Copyright</h2>
 <p>Videos belong to the people who made them. Save only your own videos or ones you have permission to keep, and follow TikTok’s terms and your local law. VidGrab does not host, copy or list any video, and it does not open private videos.</p>
 <p>If you hold rights in a work and have a concern about this page, write to <a href="mailto:{MAIL}">{MAIL}</a>.</p>
