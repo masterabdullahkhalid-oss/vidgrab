@@ -11,10 +11,16 @@ BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
 APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&referrer=utm_source%3Dvidgrab_web%26utm_medium%3D'
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
 MAIL = 'masterabdullahkhalid@gmail.com'
-V = 6
+V = 7
 DATE = '2026-12-28'
 
-KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste cover all'.split()
+KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste cover all photos'.split()
+# Shown on iPhone and iPad after a save: opens the share sheet, where Save Video puts the file in Photos.
+PHOTOS = {'en': 'Save to Photos', 'id': 'Simpan ke Foto', 'ms': 'Simpan ke Foto', 'pt': 'Salvar em Fotos', 'es': 'Guardar en Fotos', 'fr': 'Enregistrer dans Photos', 'de': 'In Fotos sichern', 'tr': 'Fotoğraflar’a kaydet',
+          'ar': 'حفظ في الصور', 'hi': 'फ़ोटो में सेव करें', 'bn': 'ফটোতে সেভ করুন', 'ur': 'تصاویر میں محفوظ کریں', 'fil': 'I-save sa Photos', 'th': 'บันทึกไปยังรูปภาพ', 'vi': 'Lưu vào Ảnh'}
+BY = {'en': 'Made by', 'id': 'Dibuat oleh', 'ms': 'Dibuat oleh', 'pt': 'Feito por', 'es': 'Hecho por', 'fr': 'Créé par', 'de': 'Entwickelt von', 'tr': 'Hazırlayan', 'ar': 'من تطوير', 'hi': 'निर्माता', 'bn': 'তৈরি করেছে', 'ur': 'تیار کردہ', 'fil': 'Gawa ng', 'th': 'พัฒนาโดย', 'vi': 'Phát triển bởi'}
+ICON = {'paste': 'M9 4h6v3H9zM15 5h3v15H6V5h3', 'go': 'M12 4v11m-5-5 5 5 5-5M5 20h14', 'tell': 'M4 13v7h16v-7M12 3v12M8 7l4-4 4 4'}
+icon = lambda k: f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{ICON[k]}"/></svg>'
 L = {
  'en': dict(name='English', tip='Use VidGrab in English',
   title='VidGrab Web: save public TikTok videos in your browser', desc='Paste a public TikTok link and save the video, its sound or its photos. Free, no account, nothing to install. Up to 100 links at once.',
@@ -88,12 +94,13 @@ APP_PAGES = {'id', 'pt', 'es', 'ar', 'hi', 'fil'}  # languages the app's own pag
 RTL = {'ar', 'ur'}
 
 e = html.escape
-CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'"
+CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src https: blob:; connect-src https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'"
 js = lambda d: json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
 folder = lambda c: '' if c == 'en' else c + '/'
 
 
 def head(lang, title, desc, url, root, extra='', mode=''):
+    card = f'{BASE}og/{lang}.jpg?v={V}'
     return f'''<!doctype html>
 <html lang="{lang}"{' dir="rtl"' if lang in RTL else ''} data-root="{root}"{mode and f' data-mode="{mode}"'}><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -102,13 +109,13 @@ def head(lang, title, desc, url, root, extra='', mode=''):
 <link rel="canonical" href="{url}">{extra}
 <meta name="theme-color" content="#07151f"><meta name="referrer" content="no-referrer">
 <link rel="icon" href="{root}icon-192.png"><link rel="apple-touch-icon" href="{root}icon-192.png"><link rel="manifest" href="{root}manifest.webmanifest">
-<meta property="og:type" content="website"><meta property="og:site_name" content="VidGrab"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}icon-512.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VidGrab"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{card}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="{root}style.css?v={V}">'''
 
 
 def page(c, end=''):
     t = dict(L[c])
-    ui = t['ui'] + [t['cover'], t['all']]
+    ui = t['ui'] + [t['cover'], t['all'], PHOTOS[c]]
     root = '../' * ((c != 'en') + bool(end)) or './'
     url = BASE + folder(c) + end
     if end == 'mp3/':
@@ -131,14 +138,14 @@ def page(c, end=''):
     return head(c, t['title'], t['desc'], url, root, alts, TOOLS[end]) + f'''
 <script type="application/ld+json">{js(schema)}</script>
 </head><body>
-<header><div class="wrap"><a class="brand" href="{root}{folder(c)}"><img src="{root}icon-192.png" alt="" width="38" height="38">VidGrab</a><a class="get" href="{app_page}">{e(t['app_h'])}</a></div></header>
+<header><div class="wrap"><a class="brand" href="{root}{folder(c)}"><img src="{root}logo.webp" alt="" width="38" height="38">VidGrab</a><a class="get" href="{app_page}">{e(t['app_h'])}</a></div></header>
 <main class="wrap">
 <div class="tip" id="tip" hidden></div>
-<div class="hero"><h1>{e(t['h1'])}</h1><p class="sub">{e(t['sub'])}</p>
+<div class="hero"><div class="glow" aria-hidden="true"></div><h1>{e(t['h1'])}</h1><p class="sub">{e(t['sub'])}</p>
 <nav class="tabs" aria-label="TikTok">{tabs}</nav>
 <form id="form"><label for="links">{e(t['label'])}</label>
 <textarea id="links" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" placeholder="{e(t['ph'])}"></textarea>
-<div class="go"><button id="paste" type="button">{e(t['paste'])}</button><button id="go">{e(t['go'])}</button></div>
+<div class="go"><button id="paste" type="button">{icon('paste')}{e(t['paste'])}</button><button id="go">{icon('go')}{e(t['go'])}</button></div>
 <p class="rights">{e(t['rights'])}</p></form>
 <noscript><p>JavaScript is needed to use this page.</p></noscript>
 <div class="bar"><p id="status" role="status"></p><button id="saveall" type="button" hidden>{e(t['saveall'])}</button></div>
@@ -148,11 +155,12 @@ def page(c, end=''):
 <section><h2>{e(t['dev_h'])}</h2><div class="devices">{''.join(f'<div><h3>{e(a)}</h3><p>{e(b)}</p></div>' for a, b in t['dev'])}</div></section>
 <section><h2>{e(t['know_h'])}</h2><ul class="know">{''.join(f'<li>{e(x)}</li>' for x in t['know'])}</ul></section>
 <section><h2>{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}</section>
-<section class="app"><img src="{root}icon-192.png" alt="" width="72" height="72"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}page">{e(t['app_b'])}</a></div></section>
+<section class="app"><img src="{root}logo.webp" alt="" width="72" height="72" loading="lazy"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}page">{e(t['app_b'])}</a></div></section>
+<section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section>
 </main>
 <footer><div class="wrap"><nav class="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a></div></footer>
-<template id="promo"><li class="app promo"><img src="{root}icon-192.png" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a></div></li></template>
+<template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
 <script type="application/json" id="i18n">{js(dict(zip(KEYS, ui)))}</script>
 <script src="{root}app.js?v={V}"></script>
 </body></html>
@@ -160,7 +168,7 @@ def page(c, end=''):
 
 
 PRIVACY = f'''
-<header><div class="wrap"><a class="brand" href="./"><img src="icon-192.png" alt="" width="38" height="38">VidGrab</a></div></header>
+<header><div class="wrap"><a class="brand" href="./"><img src="logo.webp" alt="" width="38" height="38">VidGrab</a></div></header>
 <main class="wrap doc"><h1>Privacy and copyright</h1>
 <p>Effective 28 December 2026. This page is about VidGrab Web. The Android app has <a href="{SITE}privacy/vidgrab.html">its own policy</a>.</p>
 <h2>What happens to your link</h2>

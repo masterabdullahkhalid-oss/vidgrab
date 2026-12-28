@@ -71,38 +71,105 @@ function extension(blob, kind) {
   return 'mp4';
 }
 
-async function getBlob(urls, onProgress) {
-  // The file server sometimes drops a request, so the first address gets a second try at the end.
-  for (const [i, url] of [...urls, urls[0]].entries()) {
-    if (i === urls.length) await wait(1000);
-    try {
-      const res = await fetch(url, { referrerPolicy: 'no-referrer' });
-      const type = res.headers.get('content-type') || '';
-      if (!res.ok || /text|json/.test(type)) continue;
-      const total = +res.headers.get('content-length') || 0;
-      const reader = res.body.getReader(), parts = [];
-      let got = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        parts.push(value);
-        got += value.length;
-        onProgress(total ? Math.min(100, Math.round(got / total * 100)) : 0);
-      }
-      if (got > 1000 && (!total || got >= total)) return new Blob(parts, { type });
-    } catch { /* try the next address */ }
+async function getOne(url, onProgress) {
+  const stop = new AbortController();
+  let timer;
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 20000); }; // no data for 20 seconds
+  try {
+    alive();
+    const res = await fetch(url, { referrerPolicy: 'no-referrer', signal: stop.signal });
+    const type = res.headers.get('content-type') || '', total = +res.headers.get('content-length') || 0;
+    if (!res.ok || /text|json/.test(type) || (total && total < 1000)) { stop.abort(); return null; }
+    const reader = res.body.getReader(), parts = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      alive();
+      parts.push(value);
+      got += value.length;
+      onProgress(total ? Math.min(100, Math.round(got / total * 100)) : 0);
+    }
+    return got > 1000 && (!total || got >= total) ? new Blob(parts, { type }) : null;
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+
+// Now and then TikWM hands out an address that holds an empty 20 byte file, or the file server drops the request.
+// Asking TikWM again gives another address, so do that before giving up.
+async function getBlob(urls, onProgress, again) {
+  for (let round = 0; ; round++) {
+    for (const url of urls) {
+      const blob = await getOne(url, onProgress);
+      if (blob) return blob;
+    }
+    if (round === 4) return null;
+    onProgress(0);
+    try { const fresh = await again(); if (fresh.length) urls = fresh; } catch { await wait(1000); }
   }
-  return null;
+}
+
+// Every address of a post, by button.
+function addresses(d) {
+  const own = kind => `${TIKWM}/video/media/${kind}/${encodeURIComponent(d.id)}.mp4`, one = u => [httpsUrl(u)].filter(Boolean);
+  const play = one(d.play), hd = one(d.hdplay);
+  return {
+    video: play.length ? [...play, own('play')] : [],
+    hd: hd.length ? [...hd, own('hdplay')] : [],
+    sound: one(d.music),
+    cover: one(d.origin_cover || d.cover),
+    photos: Array.isArray(d.images) ? d.images.map(httpsUrl).filter(Boolean) : []
+  };
 }
 
 // After a save, show the Android app once under that video. It cannot be installed on an iPhone or iPad.
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function offerApp(card) {
-  if (isApple || !card || list.querySelector('.promo')) return;
-  card.after($('promo').content.cloneNode(true));
+  if (!card || list.querySelector('.promo')) return;
+  const promo = $('promo').content.cloneNode(true);
+  if (isApple) promo.querySelector('.promo').replaceChildren(promo.querySelector('.tell'));
+  promo.querySelector('.tell').addEventListener('click', tellFriend);
+  card.after(promo);
 }
 
-function saveButton(name, label, bytes, urls, kind) {
+// iPhone and iPad: the share sheet has Save Video / Save Image, which puts the file straight in Photos.
+// It must be opened by its own tap, so it appears as a second button once the file is here.
+function photosButton(b, blob, filename) {
+  if (!isApple || !navigator.canShare) return;
+  const file = new File([blob], filename, { type: blob.type || 'video/mp4' });
+  if (!navigator.canShare({ files: [file] })) return;
+  if (b.nextElementSibling?.classList.contains('tophotos')) b.nextElementSibling.remove();
+  const p = el('button', 'save tophotos', T.photos);
+  p.type = 'button';
+  p.addEventListener('click', () => navigator.share({ files: [file] }).catch(() => {}));
+  b.after(p);
+}
+
+// A tap on the picture plays the video in the page before saving it.
+function player(card, pic, urls, again) {
+  const b = el('button', 'play');
+  b.type = 'button';
+  b.setAttribute('aria-label', '▶ ' + T.video);
+  b.addEventListener('click', () => {
+    for (const v of list.querySelectorAll('video')) v.pause();
+    const v = document.createElement('video');
+    let n = 0, rounds = 0;
+    v.controls = v.playsInline = v.autoplay = true;
+    v.poster = pic.querySelector('img')?.src || '';
+    v.addEventListener('error', async () => {
+      if (++n < urls.length) { v.src = urls[n]; return; }
+      n = 0;
+      if (rounds++ < 4) try { urls = await again(); } catch { urls = []; }
+      if (rounds < 5 && urls.length) v.src = urls[0];
+      else { v.remove(); card.classList.remove('playing'); b.remove(); }
+    });
+    v.src = urls[0];
+    card.classList.add('playing');
+    pic.append(v);
+  });
+  pic.append(b);
+}
+
+function saveButton(name, label, bytes, urls, kind, again) {
   const b = el('button', 'save ' + kind);
   b.type = 'button';
   const text = el('span', '', label), info = el('small', '', size(bytes));
@@ -112,7 +179,7 @@ function saveButton(name, label, bytes, urls, kind) {
     b.disabled = true;
     b.classList.remove('done');
     text.textContent = T.saving;
-    const blob = await getBlob(urls, p => { b.style.setProperty('--p', p + '%'); info.textContent = p ? p + '%' : ''; });
+    const blob = await getBlob(urls, p => { b.style.setProperty('--p', p + '%'); info.textContent = p ? p + '%' : ''; }, again);
     b.disabled = false;
     b.style.removeProperty('--p');
     text.textContent = label;
@@ -127,7 +194,7 @@ function saveButton(name, label, bytes, urls, kind) {
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = name + '.' + extension(blob, kind);
+    const filename = a.download = name + '.' + extension(blob, kind);
     document.body.append(a);
     a.click();
     a.remove();
@@ -135,6 +202,7 @@ function saveButton(name, label, bytes, urls, kind) {
     b.classList.add('done');
     text.textContent = label + ' ✓';
     say(T.saved);
+    if (kind !== 'sound') photosButton(b, blob, filename);
     offerApp(b.closest('.card'));
   };
   b.addEventListener('click', b.save);
@@ -157,9 +225,10 @@ function allButton(row, count) {
   return b;
 }
 
-function fill(card, d) {
+function fill(card, d, link) {
   card.replaceChildren();
-  const cover = httpsUrl(d.origin_cover || d.cover);
+  const at = addresses(d), cover = at.cover[0], photos = at.photos;
+  const again = key => async () => addresses(await lookUp(link))[key];
   const pic = el('div', 'pic');
   if (cover) {
     const img = el('img');
@@ -167,7 +236,6 @@ function fill(card, d) {
     img.addEventListener('error', () => img.remove());
     pic.append(img);
   }
-  const photos = Array.isArray(d.images) ? d.images.map(httpsUrl).filter(Boolean) : [];
   if (d.duration > 0 && !photos.length) pic.append(el('span', 'time', clock(d.duration)));
   const main = el('div', 'main');
   const user = d.author?.unique_id || '';
@@ -179,20 +247,18 @@ function fill(card, d) {
   if (photos.length) {
     if (photos.length > 1) row.append(allButton(row, photos.length));
     photos.forEach((u, i) => {
-      const b = saveButton(`${name}-${i + 1}`, `${T.photo} ${i + 1}`, 0, [u], 'photo'), img = el('img');
+      const b = saveButton(`${name}-${i + 1}`, `${T.photo} ${i + 1}`, 0, [u], 'photo', async () => [(await again('photos')())[i]].filter(Boolean)), img = el('img');
       img.alt = ''; img.referrerPolicy = 'no-referrer'; img.loading = 'lazy'; img.src = u;
       img.addEventListener('error', () => img.remove());
       b.prepend(img);
       row.append(b);
     });
   } else {
-    const play = httpsUrl(d.play), hd = httpsUrl(d.hdplay);
-    if (play) row.append(saveButton(name, T.video, d.size, [play, `${TIKWM}/video/media/play/${encodeURIComponent(d.id)}.mp4`], 'video'));
-    if (hd && d.hd_size !== d.size) row.append(saveButton(name + '-hd', T.hd, d.hd_size, [hd, `${TIKWM}/video/media/hdplay/${encodeURIComponent(d.id)}.mp4`], 'video'));
+    if (at.video.length) { row.append(saveButton(name, T.video, d.size, at.video, 'video', again('video'))); player(card, pic, at.video, again('video')); }
+    if (at.hd.length && d.hd_size !== d.size) row.append(saveButton(name + '-hd', T.hd, d.hd_size, at.hd, 'video', again('hd')));
   }
-  const sound = httpsUrl(d.music);
-  if (sound) row[MODE === 'sound' ? 'prepend' : 'append'](saveButton(name + '-sound', T.sound, 0, [sound], 'sound'));
-  if (cover && !photos.length) row[MODE === 'photo' ? 'prepend' : 'append'](saveButton(name + '-cover', T.cover, 0, [cover], 'cover'));
+  if (at.sound.length) row[MODE === 'sound' ? 'prepend' : 'append'](saveButton(name + '-sound', T.sound, 0, at.sound, 'sound', again('sound')));
+  if (cover && !photos.length) row[MODE === 'photo' ? 'prepend' : 'append'](saveButton(name + '-cover', T.cover, 0, [cover], 'cover', again('cover')));
   main.append(row);
   card.append(pic, main);
 }
@@ -203,7 +269,7 @@ async function load(card, link) {
   card.replaceChildren(el('div', 'pic'), el('div', 'main'));
   card.lastChild.append(el('p', 'user', T.loading), el('p', 'link', link));
   try {
-    fill(card, await lookUp(link));
+    fill(card, await lookUp(link), link);
     card.className = 'card';
     return true;
   } catch (e) {
@@ -283,13 +349,14 @@ let installEvent;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('add').hidden = false; });
 $('add').addEventListener('click', () => { $('add').hidden = true; installEvent?.prompt(); });
 
-$('share').addEventListener('click', async () => {
+async function tellFriend() {
   const url = document.querySelector('link[rel=canonical]').href;
   try {
     if (navigator.share) await navigator.share({ title: document.title, url });
     else { await navigator.clipboard.writeText(url); say(url + ' ✓'); }
   } catch { /* closed by the visitor */ }
-});
+}
+$('share').addEventListener('click', tellFriend);
 
 // Offer the visitor's own language. No redirect, so every language stays reachable.
 for (const code of navigator.languages || []) {
