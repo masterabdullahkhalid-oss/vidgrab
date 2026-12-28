@@ -10,6 +10,7 @@ Save public TikTok videos in your browser as MP4 or MP3. Free, with no account, 
 - Plays the video on the page before you save it
 - [TikTok to MP3](https://masterabdullahkhalid-oss.github.io/vidgrab/mp3/): saves the sound
 - [Photo downloader](https://masterabdullahkhalid-oss.github.io/vidgrab/photo/): saves every picture of a slideshow
+- [Stories](https://masterabdullahkhalid-oss.github.io/vidgrab/story/): type a @username and save the public stories of the last 24 hours
 - [Ringtone maker](https://masterabdullahkhalid-oss.github.io/vidgrab/ringtone/): cuts the best seconds of the sound
 - [Viral score](https://masterabdullahkhalid-oss.github.io/vidgrab/viral-score/): a free engagement rate calculator with a card to challenge friends
 - Copies the caption and hashtags
@@ -36,7 +37,7 @@ There is also an [Android app](https://play.google.com/store/apps/details?id=com
 
 Static pages, no server. The link goes to TikWM and the file comes from TikTok's servers.
 
-- `python build.py` writes all pages. Texts are in `build.py`, `more.py`, `extra.py`, `score.py`, `versus.py`, `langs.py`, `langs2.py`, `langs3.py`, `guides2.py` and `guides.py`.
-- `app.js` finds and saves the file. `qr.js` draws the code and `clip.js` makes the MP4 of a score; both load only when needed. `style.css` is copied into every page.
+- `python build.py` writes all pages. Texts are in `build.py`, `more.py`, `extra.py`, `score.py`, `versus.py`, `langs.py`, `langs2.py`, `langs3.py`, `langs4.py` (Dutch), `story.py`, `guides2.py` and `guides.py`.
+- `app.js` finds and saves the file. `qr.js` draws the code and `clip.js` makes the MP4 of a score, a battle or a photo post; both load only when needed. `style.css` is copied into every page.
 - Raise `V` in `build.py` after changing `app.js`, `qr.js`, `clip.js` or a picture.
 - After a push that changed texts, `python announce.py` tells Bing and the other IndexNow search engines.

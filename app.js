@@ -8,7 +8,7 @@ const GAP_MS = 1200; // TikWM allows about one request a second
 const T = JSON.parse(document.getElementById('i18n').textContent);
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const MODE = document.documentElement.dataset.mode; // video, sound, photo, ring or score: what this page puts first
+const MODE = document.documentElement.dataset.mode; // video, sound, photo, story, ring or score: what this page puts first
 const LANG = document.documentElement.lang.replace('ur-Latn', 'en-GB'), // Roman Urdu writes numbers and dates the English way
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const list = $('results'), form = $('form'), box = $('links'), statusLine = $('status'), saveAllBtn = $('saveall');
@@ -24,6 +24,12 @@ function findLinks(text) {
     } catch { /* not a link */ }
   }
   return [...out];
+}
+
+// "@name" or the address of an account: its public stories are looked up. On the Story page the @ may be left out.
+function account(text) {
+  const t = (text || '').trim();
+  return (t.match(/^(?:https?:\/\/)?(?:www\.|m\.)?tiktok\.com\/@([\w.]{2,24})\/?(?:\?\S*)?$/i) || t.match(MODE === 'story' ? /^@?([\w.]{2,24})$/ : /^@([\w.]{2,24})$/) || [])[1] || '';
 }
 
 function say(text, bad) {
@@ -97,14 +103,15 @@ function hearts(from) {
 const number = n => new Intl.NumberFormat(LANG, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
 let lastCall = 0;
-async function lookUp(link) {
+const lookUp = link => ask('?hd=1&url=' + encodeURIComponent(link));
+async function ask(query) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const pause = lastCall + GAP_MS - Date.now();
     if (pause > 0) await wait(pause);
     lastCall = Date.now();
     let body;
     try {
-      const res = await fetch(API + '?hd=1&url=' + encodeURIComponent(link), { signal: AbortSignal.timeout(30000), referrerPolicy: 'no-referrer' });
+      const res = await fetch(API + query, { signal: AbortSignal.timeout(30000), referrerPolicy: 'no-referrer' });
       if (res.status === 429 || res.status >= 500) { if (attempt < 2) { await wait(1500); continue; } throw new Error('busy'); }
       body = await res.json();
     } catch (e) {
@@ -305,6 +312,7 @@ function fill(card, d, link) {
   const row = el('div', 'saves');
   if (photos.length) {
     if (photos.length > 1) row.append(allButton(row, photos.length));
+    row.append(...filmButton(p => slideshow(photos, again('photos'), at.sound, again('sound'), d.music_info?.duration, p), name));
     photos.forEach((u, i) => {
       const b = saveButton(`${name}-${i + 1}`, `${T.photo} ${i + 1}`, 0, [u], 'photo', async () => [(await again('photos')())[i]].filter(Boolean)), img = el('img');
       img.alt = ''; img.referrerPolicy = 'no-referrer'; img.loading = 'lazy'; img.src = u;
@@ -469,7 +477,41 @@ const film = (draw, post, onProgress) => Clip.make(6.5, (g, t) => {
   g.setTransform(2 / 3, 0, 0, 2 / 3, 0, more * 2 / 3);
   draw(g, post, ease((t - 1.1) / 2.2), ease((t - 3.4) / .5), more, ease(t / .6));
 }, tune, onProgress);
-function filmButton(draw, post, name) {
+// A photo post as one video with its own sound: three seconds for each picture, on a blurred copy of itself.
+async function slideshow(photos, againPhotos, sound, againSound, long, onProgress) {
+  const n = photos.length, each = n > 1 ? 3 : Math.max(5, Math.min(15, long || 8)), files = [], ready = new Map();
+  for (let i = 0; i < n; i++) {
+    const blob = await getBlob([photos[i]], () => {}, async () => [(await againPhotos())[i]].filter(Boolean));
+    if (!blob) throw new Error('photo');
+    files.push(blob);
+  }
+  const music = sound.length ? await getBlob(sound, () => {}, againSound) : null;
+  const slide = async i => {
+    if (!ready.has(i)) {
+      const pic = await createImageBitmap(files[i]), c = el('canvas'), g = c.getContext('2d'), k = Math.min(720 / pic.width, 1280 / pic.height);
+      c.width = 720; c.height = 1280;
+      g.drawImage(soften(pic, 720, 1280), 0, 0, 720, 1280);
+      g.drawImage(pic, (720 - pic.width * k) / 2, (1280 - pic.height * k) / 2, pic.width * k, pic.height * k);
+      pic.close();
+      ready.set(i, c);
+      ready.delete(i - 2); // a long post must not fill the memory of a phone
+    }
+    return ready.get(i);
+  };
+  return Clip.make(n * each, async (g, t) => {
+    const i = Math.min(n - 1, Math.floor(t / each)), come = i ? ease((t - i * each) / .45) : 1;
+    if (come < 1) g.drawImage(await slide(i - 1), -720 * come, 0);
+    g.drawImage(await slide(i), 720 * (1 - come), 0);
+  }, async a => {
+    if (!music) return;
+    const s = a.createBufferSource(), v = a.createGain(), end = n * each;
+    s.buffer = await a.decodeAudioData(await music.arrayBuffer());
+    s.loop = true;
+    v.gain.setValueAtTime(1, end - .8); v.gain.linearRampToValueAtTime(0, end);
+    s.connect(v).connect(a.destination); s.start();
+  }, onProgress, n > 12 ? 15 : 30);
+}
+function filmButton(make, name) {
   if (!window.VideoEncoder) return [];
   const b = el('button', 'save film', T.vs[5]);
   b.type = 'button';
@@ -478,7 +520,7 @@ function filmButton(draw, post, name) {
   b.addEventListener('click', async () => {
     b.disabled = true;
     try {
-      const blob = await film(draw, post, p => { b.textContent = `${T.vs[5]} ${p}%`; b.style.setProperty('--p', p + '%'); }), a = document.createElement('a');
+      const blob = await make(p => { b.textContent = `${T.vs[5]} ${p}%`; b.style.setProperty('--p', p + '%'); }), a = document.createElement('a');
       if (blob.size < 1000) throw new Error('empty');
       a.href = URL.createObjectURL(blob); a.download = name + '.mp4';
       document.body.append(a); a.click(); a.remove();
@@ -506,7 +548,7 @@ async function scoreCard(card, d, cover, b) {
   const box = el('div', 'panel score'), row = shareRow(blob, `viral-score-${score}.jpg`, `${T.score}: ${score}/100. ${T.beat}`, `${scorePage()}#beat=${score}`), fight = el('button', 'save fight', '⚔ ' + T.vs[0]);
   fight.type = 'button';
   fight.addEventListener('click', () => callOut(card.post.l, d, score));
-  row.append(...filmButton(drawScore, post, `viral-score-${score}`), fight);
+  row.append(...filmButton(p => film(drawScore, post, p), `viral-score-${score}`), fight);
   // Came from a friend's challenge: say who is ahead.
   if (friend) box.append(el('p', 'verdict' + (score > friend ? ' won' : ''), `${score} : ${friend} · ${T.vs[score > friend ? 3 : score < friend ? 4 : 2]}`));
   box.append(c, row);
@@ -576,7 +618,7 @@ async function duel(cards) {
   c.setAttribute('aria-label', `${a.score} : ${b.score}. ${result}`);
   // Both links go after the #, so a friend sees the same battle and the site's server never gets them.
   const row = shareRow(blob, `battle-${a.score}-${b.score}.jpg`, `${a.score} : ${b.score}. ${result}. ${T.beat}`, `${scorePage()}#${encodeURIComponent(a.l + ' ' + b.l)}`);
-  row.append(...filmButton(drawDuel, two, `battle-${a.score}-${b.score}`));
+  row.append(...filmButton(p => film(drawDuel, two, p), `battle-${a.score}-${b.score}`));
   li.append(c, row);
   if (all.length > 2) {
     const places = el('ol', 'places');
@@ -718,7 +760,7 @@ async function load(card, link) {
     const main = el('div', 'main'), again = el('button', 'again', T.retry);
     again.type = 'button';
     again.addEventListener('click', () => load(card, link).then(refresh));
-    main.append(el('p', 'why', T[ERR[e.message] || 'err_fail']), el('p', 'link2', link), again);
+    main.append(el('p', 'why', MODE === 'story' && e.message === 'fail' ? T.nostory : T[ERR[e.message] || 'err_fail']), el('p', 'link2', link), again);
     card.replaceChildren(main);
     return false;
   }
@@ -729,10 +771,39 @@ function refresh() {
 }
 
 let busy = false;
+// On a phone the result starts below the screen, so bring it into view.
+function show(card) {
+  if (card.getBoundingClientRect().bottom <= innerHeight) return;
+  box.blur();
+  $('results').previousElementSibling.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+}
+async function stories(name) {
+  busy = true;
+  hush();
+  $('go').disabled = true;
+  list.replaceChildren();
+  refresh();
+  say(T.loading);
+  try {
+    const seen = new Set(), found = ((await ask('user/story?count=30&cursor=0&unique_id=' + encodeURIComponent(name))).videos || []).filter(d => d?.video_id && !seen.has(d.video_id) && seen.add(d.video_id));
+    for (const d of found) {
+      const card = el('li', 'card');
+      fill(card, { ...d, id: d.video_id }, `https://www.tiktok.com/@${name}/video/${d.video_id}`);
+      list.append(card);
+    }
+    say(found.length ? `@${name}: ${found.length} ✓` : T.nostory, !found.length);
+    if (found.length) show(list.firstChild);
+  } catch (e) { say(e.message === 'fail' ? T.nostory : T[ERR[e.message] || 'err_net'], true); }
+  busy = false;
+  $('go').disabled = false;
+  refresh();
+}
 async function run(text) {
   if (busy) return;
+  const name = account(text);
+  if (name) return stories(name);
   let links = findLinks(text);
-  if (!links.length) { say(T.err_none, true); box.focus(); return; }
+  if (!links.length) { say(MODE === 'story' ? T.nostory : T.err_none, true); box.focus(); return; }
   const battle = !!rival || (MODE === 'score' && links.length > 1);
   if (rival) { links = [...new Set([rival, ...links])]; rival = ''; document.querySelector('.dare.vs')?.remove(); }
   const over = links.length > MAX_LINKS;
@@ -747,11 +818,7 @@ async function run(text) {
   for (let i = 0; i < links.length; i++) {
     say(links.length > 1 ? `${i + 1} / ${links.length}` : T.loading);
     if (await load(cards[i], links[i])) ok++;
-    // On a phone the result starts below the screen, so bring it into view.
-    if (i === 0 && cards[0].getBoundingClientRect().bottom > innerHeight) {
-      box.blur();
-      $('results').previousElementSibling.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
-    }
+    if (i === 0) show(cards[0]);
   }
   say(over ? T.max : links.length > 1 ? `${ok} / ${links.length}` + (ok === links.length ? ' ✓' : '') : '', over);
   busy = false;
@@ -766,7 +833,7 @@ box.addEventListener('input', grow);
 
 form.addEventListener('submit', e => { e.preventDefault(); run(box.value); });
 box.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run(box.value); } });
-box.addEventListener('paste', () => setTimeout(() => { if (findLinks(box.value).length) run(box.value); }, 0));
+box.addEventListener('paste', () => setTimeout(() => { if (account(box.value) || findLinks(box.value).length) run(box.value); }, 0));
 
 if (navigator.clipboard?.readText) {
   $('paste').addEventListener('click', async () => {

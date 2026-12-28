@@ -61,19 +61,19 @@ const Clip = (() => {
     await enc.flush(); enc.close();
     return bad || !t.setup ? null : t;
   }
-  // paint(g, seconds) draws one moment; score(offlineAudio) adds the sound.
-  async function make(seconds, paint, score, onProgress) {
+  // paint(g, seconds) draws one moment; score(offlineAudio) adds the sound. Both may take their time.
+  async function make(seconds, paint, score, onProgress, fps = FPS) {
     const setup = await pick();
     if (!setup) throw new Error('no encoder');
-    const c = document.createElement('canvas'), g = c.getContext('2d'), t = track0('vide', FPS, 1), all = Math.round(seconds * FPS);
+    const c = document.createElement('canvas'), g = c.getContext('2d'), t = track0('vide', fps, 1), all = Math.round(seconds * fps);
     c.width = W; c.height = H;
     let bad;
     const enc = new VideoEncoder({ output: (x, m) => take(t, x, m), error: e => { bad = e; } });
     enc.configure(setup);
     for (let i = 0; i < all && !bad; i++) {
       g.setTransform(1, 0, 0, 1, 0, 0);
-      paint(g, i / FPS);
-      const f = new VideoFrame(c, { timestamp: Math.round(i / FPS * 1e6), duration: Math.round(1e6 / FPS) });
+      await paint(g, i / fps);
+      const f = new VideoFrame(c, { timestamp: Math.round(i / fps * 1e6), duration: Math.round(1e6 / fps) });
       enc.encode(f, { keyFrame: i % 60 === 0 }); f.close();
       onProgress(Math.round((i + 1) / all * 100));
       do await new Promise(r => setTimeout(r)); while (enc.encodeQueueSize > 6 && !bad);
@@ -82,7 +82,7 @@ const Clip = (() => {
     if (bad || !t.setup || t.samples.length !== all) throw bad || new Error('frames');
     enc.close();
     let music = null;
-    try { const off = new OfflineAudioContext(1, Math.round(seconds * RATE), RATE); score(off); music = await sound(await off.startRendering()); } catch { /* a clip without sound still works */ }
+    try { const off = new OfflineAudioContext(1, Math.round(seconds * RATE), RATE); await score(off); music = await sound(await off.startRendering()); } catch { /* a clip without sound still works */ }
     return file(music ? [t, music] : [t], seconds);
   }
   return { make, pick };

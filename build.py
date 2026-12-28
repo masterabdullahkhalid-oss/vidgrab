@@ -13,6 +13,8 @@ from versus import VS
 from guides2 import GUIDES2, READS2
 from more import NEW, ORDER, P, X
 from score import S
+from story import STORY
+from langs4 import BY5, NEW5, PHOTOS5, VS5
 from langs import BY2, NEW2, PHOTOS2, SEARCHED
 from langs2 import BY3, NEW3, PHOTOS3
 from langs3 import BY4, NEW4, PHOTOS4
@@ -23,7 +25,7 @@ BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
 APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&referrer=utm_source%3Dvidgrab_web%26utm_medium%3D'
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
 MAIL = 'masterabdullahkhalid@gmail.com'
-V = 10
+V = 11
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -36,16 +38,16 @@ if sys.argv[1:2] == ['ads']:
 assert not ADS or SLOT, 'SLOT is missing'
 ADS_TAG = '<meta name="google-adsense-account" content="ca-pub-7539702293068899">\n'
 ADS_CODE = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7539702293068899" crossorigin="anonymous"></script>'
-DATE = '2026-12-28'
+DATE = '2026-12-29'
 
 KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste cover all photos'.split()
 KEYS2 = 'copy copied cut from to listen savecut recent clear phone scan theme'.split()
-KEYS3 = 'score sharescore savepic rate beat friend views likes comments shares levels vs'.split()
+KEYS3 = 'score sharescore savepic rate beat friend views likes comments shares levels vs nostory'.split()
 # Shown on iPhone and iPad after a save: opens the share sheet, where Save Video puts the file in Photos.
 PHOTOS = {'en': 'Save to Photos', 'id': 'Simpan ke Foto', 'ms': 'Simpan ke Foto', 'pt': 'Salvar em Fotos', 'es': 'Guardar en Fotos', 'fr': 'Enregistrer dans Photos', 'de': 'In Fotos sichern', 'tr': 'Fotoğraflar’a kaydet',
           'ar': 'حفظ في الصور', 'hi': 'फ़ोटो में सेव करें', 'bn': 'ফটোতে সেভ করুন', 'ur': 'تصاویر میں محفوظ کریں', 'fil': 'I-save sa Photos', 'th': 'บันทึกไปยังรูปภาพ', 'vi': 'Lưu vào Ảnh', 'ur-Latn': 'Photos mein save karein'}
 BY = {'en': 'Made by', 'id': 'Dibuat oleh', 'ms': 'Dibuat oleh', 'pt': 'Feito por', 'es': 'Hecho por', 'fr': 'Créé par', 'de': 'Entwickelt von', 'tr': 'Hazırlayan', 'ar': 'من تطوير', 'hi': 'निर्माता', 'bn': 'তৈরি করেছে', 'ur': 'تیار کردہ', 'fil': 'Gawa ng', 'th': 'พัฒนาโดย', 'vi': 'Phát triển bởi', 'ur-Latn': 'Banane wale'}
-ICON = {'paste': 'M9 4h6v3H9zM15 5h3v15H6V5h3', 'go': 'M12 4v11m-5-5 5 5 5-5M5 20h14', 'tell': 'M4 13v7h16v-7M12 3v12M8 7l4-4 4 4',
+ICON = {'story': 'M12 8.500v7M8.500 12h7M12 3a9 9 0 1 1-6.400 2.600', 'paste': 'M9 4h6v3H9zM15 5h3v15H6V5h3', 'go': 'M12 4v11m-5-5 5 5 5-5M5 20h14', 'tell': 'M4 13v7h16v-7M12 3v12M8 7l4-4 4 4',
         'video': 'M4 6h11v12H4zM15 10l5-3v10l-5-3', 'sound': 'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z', 'photo': 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01', 'ring': 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
         'sun': 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', 'moon': 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z', 'globe': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
         'check': 'M5 12.5l4.5 4.5L19 7.5', 'heart': 'M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z', 'play': 'M7 4.5v15l12-7.5z', 'shield': 'M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6zM8.500 12l2.500 2.500 4.500-5', 'copy': 'M9 9h11v11H9zM5 15H4V4h11v1', 'list': 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', 'phone': 'M7 3h10v18H7zM11 18h2',
@@ -124,14 +126,15 @@ L.update(NEW)
 L = {k: {**L[k], **X[k], **P[k], **N[k]} for k in ORDER} | {'ur-Latn': {**ROMAN, **N['ur-Latn']}}
 for _k in L:
     L[_k]['s'] = S[_k]
-L |= NEW2 | NEW3 | NEW4
-PHOTOS |= PHOTOS2 | PHOTOS3 | PHOTOS4
-BY |= BY2 | BY3 | BY4
+L |= NEW2 | NEW3 | NEW4 | NEW5
+PHOTOS |= PHOTOS2 | PHOTOS3 | PHOTOS4 | PHOTOS5
+BY |= BY2 | BY3 | BY4 | BY5
+VS |= VS5
 GUIDES += GUIDES2
 for _k, (_t, _h) in SEARCHED.items():
     L[_k]['t'] = (_t, L[_k]['t'][1])
     L[_k]['h'] = _h or L[_k]['h']
-TOOLS = {'': 'video', 'mp3/': 'sound', 'photo/': 'photo', 'ringtone/': 'ring', 'viral-score/': 'score'}  # folder: what the page puts first
+TOOLS = {'': 'video', 'mp3/': 'sound', 'photo/': 'photo', 'story/': 'story', 'ringtone/': 'ring', 'viral-score/': 'score'}  # folder: what the page puts first
 APP_PAGES = {'id', 'pt', 'es', 'ar', 'hi', 'fil'}  # languages the app's own page exists in
 RTL = {'ar', 'ur'}
 
@@ -148,7 +151,7 @@ js = lambda d: json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
 folder = lambda c: {'en': '', 'ur-Latn': 'roman-urdu/', 'zh-Hant': 'zh-tw/'}.get(c, c + '/')
 
 
-SKY = {'sound': '#ffd43f', 'photo': '#ff9fc2', 'ring': '#b8a8ff', 'score': '#ff8562'}  # each tool has its own colour, as in style.css
+SKY = {'sound': '#ffd43f', 'photo': '#ff9fc2', 'ring': '#b8a8ff', 'story': '#a9e34b', 'score': '#ff8562'}  # each tool has its own colour, as in style.css
 
 
 def head(lang, title, desc, url, root, extra='', mode='', ads=False):
@@ -198,6 +201,10 @@ def page(c, end=''):
         t['title'], h1, t['desc'], t['sub'], note, step = t['p']
         t['know'] = [note] + t['know'][:1] + t['know'][2:]
         t['steps'] = t['steps'][:2] + [step]
+    if end == 'story/':
+        _, t['title'], h1, t['desc'], t['sub'], note, one, two, _, t['label'], *_ = STORY[c]
+        t['know'] = [note] + t['know'][:1] + t['know'][2:]
+        t['steps'] = [one, two, t['steps'][2]]
     if end == 'ringtone/':
         t['title'], h1, t['desc'], t['sub'], note, step = t['r']
         t['know'] = [note, t['m'][4]] + t['know'][:1] + t['know'][2:]
@@ -208,7 +215,7 @@ def page(c, end=''):
         t['steps'] = t['steps'][:2] + [step]
     faq = [(q, a) for q, a in ([] if end else [t['wm']]) + list(t['faq']) if q]
     assert len(ui) == len(KEYS) and len(t['u']) == len(KEYS2), c
-    names = [ui[2], 'MP3', ui[5], t['ring'], t['s']['tab']]
+    names = [ui[2], 'MP3', ui[5], STORY[c][0], t['ring'], t['s']['tab']]
     tabs = ''.join(f'<a href="{root}{folder(c)}{k}"{" aria-current=page" if k == end else ""}>{icon(m)}{e(n)}</a>' for (k, m), n in zip(TOOLS.items(), names))
     link = lambda k: root + folder(k) + end
     alts = '\n' + ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{folder(k)}{end}">' for k in L) + f'<link rel="alternate" hreflang="x-default" href="{BASE}{end}">'
@@ -252,9 +259,9 @@ def page(c, end=''):
 <section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section>
 </div></main>
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
-<a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a></div></footer>
+<a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a></div></footer>
 <template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
-<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c]])))}</script>
+<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]])))}</script>
 <script src="{root}app.js?v={V}"></script>
 </body></html>
 '''
@@ -269,7 +276,7 @@ def guide(g):
     body = ''.join(f'<h2>{e(h)}</h2>' + ''.join('<ol>' + ''.join(f'<li>{e(y)}</li>' for y in x) + '</ol>' if isinstance(x, list) else f'<p>{e(x)}</p>' for x in items) for h, items in secs)
     home = root + folder(c)
     more = reads(c, root, slug) or reads('en', root)
-    schema = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': h1, 'description': desc, 'inLanguage': c, 'datePublished': DATE, 'dateModified': DATE, 'image': f'{BASE}og/{c}.jpg', 'author': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE + 'about.html'}, 'mainEntityOfPage': url},
+    schema = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': h1, 'description': desc, 'inLanguage': c, 'datePublished': '2026-12-28', 'dateModified': DATE, 'image': f'{BASE}og/{c}.jpg', 'author': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE + 'about.html'}, 'mainEntityOfPage': url},
               {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]}]
     return head(c, title, desc, url, root) + f'''
 <script type="application/ld+json">{js(schema)}</script>
@@ -291,21 +298,62 @@ ADS_TEXT = '''<h2>Google ads and cookies</h2>
 <p>The link you paste and the files you save are not given to the ad companies by us.</p>
 ''' if ADS else ''
 
+FOOT = f'''<footer><div class="wrap"><a href="./">VidGrab</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="about.html">About and contact</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a></div></footer>'''
+
+TERMS = f'''
+{bar('en', './', './')}
+<main class="wrap doc"><h1>Terms of use</h1>
+<p>Effective 29 December 2026. These terms are for VidGrab Web, a free page made by Khalid Mustafa Tech. By using it you agree to them. If you do not agree, please do not use it.</p>
+<h2>What you may do</h2>
+<ul class="know"><li>Save your own videos, photos and sounds, or ones whose owner has allowed you to keep them.</li><li>Use the page for free, without an account.</li><li>Share the scores, pictures and clips that the page makes for you.</li></ul>
+<h2>What you may not do</h2>
+<ul class="know"><li>Publish or sell another person’s work as your own, or without permission.</li><li>Use saved files to harass, track or harm anyone.</li><li>Try to reach private accounts or posts. VidGrab only finds what TikTok shows to everybody.</li><li>Send automatic mass requests through this page, or try to break it.</li></ul>
+<h2>Your responsibility</h2>
+<p>You decide what you save and what you do with it. Follow copyright law, TikTok’s terms and the law of your country.</p>
+<h2>No promise</h2>
+<p>The page is offered as it is. It depends on TikWM and TikTok, which we do not control, so a post may not be found and the page may stop working at any time. As far as the law allows, we are not liable for loss that comes from using it. Nothing here takes away rights that the law gives you.</p>
+<h2>Viral Score</h2>
+<p>The score is our own calculation from public numbers, made for fun. It is not a figure from TikTok and is no promise of views.</p>
+<h2>Names</h2>
+<p>TikTok is a trademark of its owner. VidGrab is independent and is not made, approved or sponsored by TikTok or TikWM.</p>
+<h2>Changes and questions</h2>
+<p>If these terms change, the date above changes too. See also <a href="privacy.html">Privacy and copyright</a>. Questions: <a href="mailto:{MAIL}">{MAIL}</a>.</p></main>
+{FOOT}
+</body></html>
+'''
+
+ABOUT = f'''
+{bar('en', './', './')}
+<main class="wrap doc"><h1>About VidGrab</h1>
+<p class="sub">A small, honest page for saving public TikTok posts, made by Khalid Mustafa Tech in Pakistan.</p>
+<h2>Why it exists</h2>
+<p>Many download pages are full of false buttons and pop-ups. VidGrab has one button for one job, says what it does with your link, and works in {len(L)} languages.</p>
+<h2>What it can do</h2>
+<ul class="know"><li>Save a public video as MP4, or its sound as MP3.</li><li>Save every picture of a photo post, or turn the post into one video with its sound.</li><li>Find the public stories of an account.</li><li>Cut a ringtone from a sound.</li><li>Give a post a Viral Score and let two videos compete.</li></ul>
+<h2>How it works</h2>
+<p>The page runs in your browser. TikWM finds the file and TikTok’s servers deliver it. We have no server of our own and do not receive your links. Details are on the page <a href="privacy.html">Privacy and copyright</a>.</p>
+<h2>Contact</h2>
+<p>Write to <a href="mailto:{MAIL}">{MAIL}</a> about a fault, an idea, a better translation or a copyright concern. For a fault, please name your phone or computer and your browser, and add the link you used.</p>
+<section class="maker"><img src="./maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>Made by</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section></main>
+{FOOT}
+</body></html>
+'''
+
 PRIVACY = f'''
 {bar('en', './', './')}
 <main class="wrap doc"><h1>Privacy and copyright</h1>
-<p>Effective 28 December 2026. This page is about VidGrab Web. The Android app has <a href="{SITE}privacy/vidgrab.html">its own policy</a>.</p>
+<p>Effective 29 December 2026. This page is about VidGrab Web. The Android app has <a href="{SITE}privacy/vidgrab.html">its own policy</a>.</p>
 <h2>What happens to your link</h2>
 <p>VidGrab Web runs in your browser. We have no server and no account system{"" if ADS else ", no ads and no analytics on this page"}, and we do not receive or keep your links or files.</p>
-<ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page and receives your IP address, as any web host does.</li></ul>
+<ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page and receives your IP address, as any web host does.</li></ul>
 <p>The Google Play links on this page carry a tag that says the visit came from here. These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
 {ADS_TEXT}<h2>What stays on your device</h2>
-<p>The page remembers your choice of light or dark and the last twelve posts you saved, so that you can open them again. This list is kept only in your browser and is not sent to us. The Clear button beside the list removes it. Ringtones are cut inside your browser, and the code for opening a video on your phone is drawn there too.</p>
+<p>The page remembers your choice of light or dark and the last twelve posts you saved, so that you can open them again. This list is kept only in your browser and is not sent to us. The Clear button beside the list removes it. Ringtones are cut and videos of photo posts, scores and battles are made inside your browser, and the code for opening a video on your phone is drawn there too.</p>
 <h2>Copyright</h2>
 <p>Videos belong to the people who made them. Save only your own videos or ones you have permission to keep, and follow TikTok’s terms and your local law. VidGrab does not host, copy or list any video, and it does not open private videos.</p>
 <p>If you hold rights in a work and have a concern about this page, write to <a href="mailto:{MAIL}">{MAIL}</a>.</p>
 <p>VidGrab is not made, approved or sponsored by TikTok or TikWM.</p></main>
-<footer><div class="wrap"><a href="./">VidGrab</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a></div></footer>
+{FOOT}
 </body></html>
 '''
 
@@ -323,9 +371,11 @@ if __name__ == '__main__':
         for end in TOOLS:
             write(folder(c) + end + 'index.html', page(c, end))
     write('privacy.html', head('en', 'Privacy and copyright – VidGrab Web', 'What VidGrab Web sends, to whom, and how to raise a copyright concern.', BASE + 'privacy.html', './') + '\n</head><body>' + PRIVACY)
+    write('terms.html', head('en', 'Terms of use – VidGrab Web', 'What you may and may not do with VidGrab Web, in plain words.', BASE + 'terms.html', './') + '\n</head><body>' + TERMS)
+    write('about.html', head('en', 'About and contact – VidGrab Web', 'Who makes VidGrab Web, what it can do, and how to reach us.', BASE + 'about.html', './') + '\n</head><body>' + ABOUT)
     for g in GUIDES:
         write(f'guide/{g[0]}/index.html', guide(g))
-    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [f'{BASE}guide/{g[0]}/' for g in GUIDES] + [BASE + 'privacy.html']
+    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [f'{BASE}guide/{g[0]}/' for g in GUIDES] + [BASE + p for p in ('privacy.html', 'terms.html', 'about.html')]
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{DATE}</lastmod></url>\n' for u in urls) + '</urlset>\n')
     write('manifest.webmanifest', json.dumps({'name': 'VidGrab Web', 'short_name': 'VidGrab', 'description': L['en']['desc'], 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#07131c', 'theme_color': '#07131c', 'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}], 'share_target': {'action': './', 'method': 'GET', 'params': {'title': 'title', 'text': 'text', 'url': 'url'}}}, indent=1))
     write('.nojekyll', '')
