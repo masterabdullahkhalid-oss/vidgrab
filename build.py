@@ -11,6 +11,8 @@ from extra import N, ROMAN
 from guides import GUIDES
 from more import NEW, ORDER, P, X
 from score import S
+from langs import BY2, NEW2, PHOTOS2, SEARCHED
+from langs2 import BY3, NEW3, PHOTOS3
 
 ROOT = Path(__file__).resolve().parent
 BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
@@ -18,7 +20,7 @@ BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
 APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&referrer=utm_source%3Dvidgrab_web%26utm_medium%3D'
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
 MAIL = 'masterabdullahkhalid@gmail.com'
-V = 8
+V = 9
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -45,6 +47,9 @@ ICON = {'paste': 'M9 4h6v3H9zM15 5h3v15H6V5h3', 'go': 'M12 4v11m-5-5 5 5 5-5M5 2
         'sun': 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', 'moon': 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z', 'globe': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
         'check': 'M5 12.5l4.5 4.5L19 7.5', 'heart': 'M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z', 'play': 'M7 4.5v15l12-7.5z', 'shield': 'M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6zM8.500 12l2.500 2.500 4.500-5', 'copy': 'M9 9h11v11H9zM5 15H4V4h11v1', 'list': 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', 'phone': 'M7 3h10v18H7zM11 18h2',
         'score': 'M12 3c1 4 6 5.500 6 11a6 6 0 0 1-12 0c0-2.500 1.500-4 2.500-5.500.5 1.500 1 2 2 2.500C10 8 10.500 5.500 12 3z'}
+# Grabby, who sits on the link box, and the phone beside the heading on wide screens.
+PAL = '''<svg class="pal" viewBox="0 0 120 104" aria-hidden="true"><g class="hop"><path class="arm l" d="M24 66C10 62 8 50 12 42"/><path class="arm r" d="M96 66c14-4 16-16 12-24"/><path class="body" d="M60 12c5 0 9 3 12 7l22 36c9 15 0 35-18 35H44C26 90 17 70 26 55l22-36c3-4 7-7 12-7z"/><ellipse class="cheek" cx="38" cy="69" rx="6" ry="4"/><ellipse class="cheek" cx="82" cy="69" rx="6" ry="4"/><g class="eyes"><circle cx="47" cy="56" r="9"/><circle cx="73" cy="56" r="9"/><g class="pupils"><circle cx="48" cy="57" r="4.600"/><circle cx="74" cy="57" r="4.600"/></g></g><path class="grin" d="M50 71q10 10 20 0"/><path class="laugh" d="M48 69h24q-2 14-12 14T48 69z"/></g><path class="feet" d="M44 90v8M76 90v8"/></svg>'''
+PHONE = '''<svg class="phone" viewBox="0 0 330 430" aria-hidden="true"><g transform="rotate(5 165 210)"><rect class="case" x="66" y="16" width="204" height="396" rx="34"/><clipPath id="scr"><rect x="76" y="26" width="184" height="376" rx="25"/></clipPath><g clip-path="url(#scr)"><path fill="#ff5d7d" d="M70 20h200v390H70z"/><circle class="sun1" cx="168" cy="196" r="62" fill="#ffd43f"/><path fill="#7a2bd0" d="M70 250q50-56 100-10t100-24v190H70z"/><path fill="#2a1466" d="M70 306q60-46 110-8t90-14v130H70z"/><g class="dance"><circle cx="164" cy="236" r="20" fill="#fff"/><path d="M164 258v52M164 270l-32-24M164 270l34-30M164 310l-20 42M164 310l24 40" stroke="#fff" stroke-width="15" stroke-linecap="round" fill="none"/></g><g fill="#fff"><path class="beat" transform="translate(222 252)" d="M12 21S2 14.500 2 8a5.500 5.500 0 0 1 10-3 5.500 5.500 0 0 1 10 3c0 6.500-10 13-10 13z"/><path transform="translate(224 296)" d="M2 3h18v13H10l-5 5v-5H2z"/><path d="M92 368h92v8H92zM92 383h62v8H92z" opacity=".9"/></g></g></g><g class="tag t1"><rect x="14" y="70" width="98" height="46" rx="15" fill="#fff"/><text x="63" y="101">MP4</text></g><g class="tag t2"><rect x="224" y="118" width="98" height="46" rx="15" fill="#14121f"/><text x="273" y="149" fill="#fff">MP3</text></g><g class="tag t3"><rect x="4" y="286" width="84" height="46" rx="15" fill="#e5134a"/><text x="46" y="317" fill="#fff">HD</text></g></svg>'''
 icon = lambda k, c='': f'<svg viewBox="0 0 24 24" aria-hidden="true"{c and f' class="{c}"'}><path d="{ICON[k]}"/></svg>'
 L = {
  'en': dict(name='English', tip='Use VidGrab in English',
@@ -116,6 +121,12 @@ L.update(NEW)
 L = {k: {**L[k], **X[k], **P[k], **N[k]} for k in ORDER} | {'ur-Latn': {**ROMAN, **N['ur-Latn']}}
 for _k in L:
     L[_k]['s'] = S[_k]
+L |= NEW2 | NEW3
+PHOTOS |= PHOTOS2 | PHOTOS3
+BY |= BY2 | BY3
+for _k, (_t, _h) in SEARCHED.items():
+    L[_k]['t'] = (_t, L[_k]['t'][1])
+    L[_k]['h'] = _h or L[_k]['h']
 TOOLS = {'': 'video', 'mp3/': 'sound', 'photo/': 'photo', 'ringtone/': 'ring', 'viral-score/': 'score'}  # folder: what the page puts first
 APP_PAGES = {'id', 'pt', 'es', 'ar', 'hi', 'fil'}  # languages the app's own page exists in
 RTL = {'ar', 'ur'}
@@ -124,7 +135,7 @@ e = html.escape
 # Runs before the first paint, so a visitor who chose light or dark never sees the other one flash by.
 THEME_JS = ("(function(d){try{var t=localStorage.vgTheme;if(t)d.dataset.theme=t}catch(e){}"
             "document.addEventListener('click',function(e){if(!e.target.closest('#theme'))return;"
-            "var k=d.dataset.theme?d.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;d.dataset.theme=k?'light':'dark';"
+            "var k=d.dataset.theme=='dark';d.dataset.theme=k?'light':'dark';"
             "try{localStorage.vgTheme=d.dataset.theme}catch(e){}})})(document.documentElement)")
 CSP = "default-src 'none'; script-src 'self' 'sha256-" + base64.b64encode(hashlib.sha256(THEME_JS.encode()).digest()).decode() + "'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src https: blob:; connect-src https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'"
 CSS = re.sub(r'\s*([{};,>])\s*', r'\1', re.sub(r'/\*.*?\*/|\n', '', (ROOT / 'style.css').read_text('utf-8'))).replace(';}', '}')
@@ -133,10 +144,13 @@ js = lambda d: json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
 folder = lambda c: {'en': '', 'ur-Latn': 'roman-urdu/'}.get(c, c + '/')
 
 
+SKY = {'sound': '#ffd43f', 'photo': '#ff9fc2', 'ring': '#b8a8ff', 'score': '#ff8562'}  # each tool has its own colour, as in style.css
+
+
 def head(lang, title, desc, url, root, extra='', mode='', ads=False):
     ads = ads and ADS
     policy = ADS_CODE if ads else f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
-    card = f'{BASE}og/{"en" if lang == "ur-Latn" else lang}.jpg?v={V}'
+    card = f'{BASE}og/{lang}.jpg?v={V}'
     return f'''<!doctype html>
 <html lang="{lang}"{' dir="rtl"' if lang in RTL else ''} data-root="{root}"{mode and f' data-mode="{mode}"'}><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -144,7 +158,7 @@ def head(lang, title, desc, url, root, extra='', mode='', ads=False):
 {ADS_TAG}<title>{e(title)}</title><meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">{extra}
 <script>{THEME_JS}</script>
-<meta name="theme-color" content="#f6fbfc" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#07131c" media="(prefers-color-scheme: dark)"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="{SKY.get(mode, "#2fe3d5")}"><meta name="referrer" content="no-referrer">
 <link rel="icon" href="{root}icon-192.png"><link rel="apple-touch-icon" href="{root}icon-192.png"><link rel="manifest" href="{root}manifest.webmanifest">
 <meta property="og:type" content="website"><meta property="og:site_name" content="VidGrab"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{card}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>{CSS}{AD_CSS if ads else ''}</style>'''
@@ -201,35 +215,38 @@ def page(c, end=''):
         schema.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]})
     app_page = SITE + ('detail/vidgrab.html' if c not in APP_PAGES else f'vidgrab/{c}.html')
     guides = reads(c, root)
+    dareme = '' if end == 'viral-score/' else f'<a class="dareme" href="{root}{folder(c)}viral-score/"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="75 100"/><circle class="fill" cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="69 100"/><text x="60" y="74">92</text></svg><span><b>{e(t["s"]["r"][1])}</b>{e(t["s"]["r"][3])}</span></a>\n'
     why = ''.join(f'<li>{icon(i)}<h3>{e(a)}</h3><p>{e(b)}</p></li>' for i, (a, b) in zip(('shield', 'play', 'ring', 'copy', 'list', 'phone'), t['why']))
     return head(c, t['title'], t['desc'], url, root, alts, TOOLS[end], ads=end != 'viral-score/') + f'''
 <script type="application/ld+json">{js(schema)}</script>
 </head><body>
 {bar(c, root + folder(c), root, app_page)}
-<main class="wrap">
-<div class="tip" id="tip" hidden></div>
-<div class="hero"><div class="glow" aria-hidden="true"></div><div class="bits" aria-hidden="true">{icon('heart')}{icon('sound')}{icon('play')}{icon('heart')}</div>
-<h1>{e(h1)}{'' if end else f' <span>{e(hot)}</span>'}</h1><p class="sub">{e(t['sub'])}</p>
-<nav class="tabs" aria-label="TikTok">{tabs}</nav>
+<main>
+<div class="band"><div class="wrap hero">
+<div class="say"><h1>{e(h1)}{'' if end else f' <span>{e(hot)}</span>'}</h1><p class="sub">{e(t['sub'])}</p></div>
+{PHONE}
+<div class="desk">{PAL}<nav class="tabs" aria-label="TikTok">{tabs}</nav>
 <form id="form"><label class="sr" for="links">{e(t['label'])}</label>
 <div class="box"><textarea id="links" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" placeholder="{e(t['label'])}"></textarea><button id="paste" type="button">{icon('paste')}{e(t['paste'])}</button></div>
 <button id="go">{icon('score' if end == 'viral-score/' else 'go')}{e(t['s']['tab'] if end == 'viral-score/' else t['go'])}</button>
-<p class="rights">{e(t['rights'])}</p></form>
+<p class="rights">{e(t['rights'])}</p></form></div></div></div>
+<div class="wrap">
+<div class="tip" id="tip" hidden></div>
 <noscript><p>JavaScript is needed to use this page.</p></noscript>
 <div class="bar"><p id="status" role="status"></p><button id="saveall" type="button" hidden>{e(t['saveall'])}</button></div>
 <ul id="results"></ul>
 <div id="recent" hidden><div class="rhead"><h2>{e(t['u'][7])}</h2><button class="link" id="forget" type="button">{e(t['u'][8])}</button></div><div class="rlist"></div></div>
 <ul class="chips">{''.join(f'<li>{icon("check")}{e(x)}</li>' for x in t['chips'])}</ul>
-<div class="tools"><button id="add" type="button" hidden>{e(t['add'])}</button><button id="share" type="button">{e(t['share'])}</button></div></div>
-<section class="mid"><h2>{e(t['how'])}</h2><ol class="steps">{''.join(f'<li><span>{e(x)}</span></li>' for x in t['steps'])}</ol></section>
-<section class="mid"><h2>{e(t['why_h'])}</h2><ul class="why6">{why}</ul></section>
+<div class="tools"><button id="add" type="button" hidden>{e(t['add'])}</button><button id="share" type="button">{e(t['share'])}</button></div>
+<section><h2>{e(t['how'])}</h2><ol class="steps">{''.join(f'<li><span>{e(x)}</span></li>' for x in t['steps'])}</ol></section>
+{dareme}<section><h2>{e(t['why_h'])}</h2><ul class="why6">{why}</ul></section>
 {AD if end != 'viral-score/' else ''}<section><h2>{e(t['dev_h'])}</h2><div class="devices">{''.join(f'<div><h3>{e(a)}</h3><p>{e(b)}</p></div>' for a, b in t['dev'])}</div></section>
 <section class="faq"><h2>{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}</section>
 <section><h2>{e(t['know_h'])}</h2><ul class="know">{''.join(f'<li>{e(x)}</li>' for x in t['know'])}</ul></section>
 {f'<section><h2>{READS[c]}</h2><ul class="reads">{guides}</ul></section>' if guides else ''}
 <section class="app"><img src="{root}logo.webp" alt="" width="84" height="84" loading="lazy"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}page">{e(t['app_b'])}</a></div></section>
 <section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section>
-</main>
+</div></main>
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a></div></footer>
 <template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>

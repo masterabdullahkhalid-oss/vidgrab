@@ -66,7 +66,24 @@ function mini(name, label, action) {
 }
 
 // A few hearts fly up from the button when a file is saved.
+// Grabby, on the link box: follows the pointer, and jumps for joy when something was saved.
+const pupils = document.querySelector('.pupils');
+let calmDown;
+function cheer() {
+  document.body.classList.add('yay');
+  clearTimeout(calmDown);
+  calmDown = setTimeout(() => document.body.classList.remove('yay'), 1700);
+}
+function glance(x, y) {
+  if (!pupils) return;
+  const r = pupils.getBoundingClientRect(), a = Math.atan2(y - r.top - r.height / 2, x - r.left - r.width / 2);
+  pupils.style.transform = `translate(${(Math.cos(a) * 3.8).toFixed(1)}px,${(Math.sin(a) * 3.8).toFixed(1)}px)`;
+}
+if (!calm) addEventListener('pointermove', e => glance(e.clientX, e.clientY), { passive: true });
+box.addEventListener('focus', () => { const r = box.getBoundingClientRect(); glance(r.left + 40, r.top + r.height / 2); });
+
 function hearts(from) {
+  cheer();
   if (calm) return;
   const r = from.getBoundingClientRect();
   for (let i = 0; i < 12; i++) {

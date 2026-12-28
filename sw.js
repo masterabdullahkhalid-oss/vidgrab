@@ -1,6 +1,6 @@
 // Pages come from the network first, so they are always current; the cache is their offline copy.
 // Files with a version in the address (?v=8) never change, so they come from the cache at once.
-const CACHE = 'vidgrab-web-v2';
+const CACHE = 'vidgrab-web-v3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('vidgrab-web-') && k !== CACHE) await caches.delete(k);
