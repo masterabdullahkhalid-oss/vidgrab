@@ -1,9 +1,16 @@
 """Builds the static VidGrab web pages, one per language. Run: python build.py"""
+import base64
+import hashlib
 import html
 import json
+import re
+import sys
 from pathlib import Path
 
+from extra import N, ROMAN
+from guides import GUIDES
 from more import NEW, ORDER, P, X
+from score import S
 
 ROOT = Path(__file__).resolve().parent
 BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
@@ -11,16 +18,34 @@ BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
 APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&referrer=utm_source%3Dvidgrab_web%26utm_medium%3D'
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
 MAIL = 'masterabdullahkhalid@gmail.com'
-V = 7
+V = 8
+# Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
+# On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
+# The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
+# tool, and no ads at all on Viral Score, the guides and the privacy page. Keep Auto ads off in AdSense.
+# Needs SLOT, the number of the ad unit. "python build.py ads <folder>" writes a trial copy elsewhere.
+ADS = False
+SLOT = ''
+if sys.argv[1:2] == ['ads']:
+    ADS, SLOT = True, SLOT or '0000000000'
+assert not ADS or SLOT, 'SLOT is missing'
+ADS_TAG = '<meta name="google-adsense-account" content="ca-pub-7539702293068899">\n'
+ADS_CODE = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7539702293068899" crossorigin="anonymous"></script>'
 DATE = '2026-12-28'
 
 KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste cover all photos'.split()
+KEYS2 = 'copy copied cut from to listen savecut recent clear phone scan theme'.split()
+KEYS3 = 'score sharescore savepic rate beat friend views likes comments shares levels'.split()
 # Shown on iPhone and iPad after a save: opens the share sheet, where Save Video puts the file in Photos.
 PHOTOS = {'en': 'Save to Photos', 'id': 'Simpan ke Foto', 'ms': 'Simpan ke Foto', 'pt': 'Salvar em Fotos', 'es': 'Guardar en Fotos', 'fr': 'Enregistrer dans Photos', 'de': 'In Fotos sichern', 'tr': 'Fotoğraflar’a kaydet',
-          'ar': 'حفظ في الصور', 'hi': 'फ़ोटो में सेव करें', 'bn': 'ফটোতে সেভ করুন', 'ur': 'تصاویر میں محفوظ کریں', 'fil': 'I-save sa Photos', 'th': 'บันทึกไปยังรูปภาพ', 'vi': 'Lưu vào Ảnh'}
-BY = {'en': 'Made by', 'id': 'Dibuat oleh', 'ms': 'Dibuat oleh', 'pt': 'Feito por', 'es': 'Hecho por', 'fr': 'Créé par', 'de': 'Entwickelt von', 'tr': 'Hazırlayan', 'ar': 'من تطوير', 'hi': 'निर्माता', 'bn': 'তৈরি করেছে', 'ur': 'تیار کردہ', 'fil': 'Gawa ng', 'th': 'พัฒนาโดย', 'vi': 'Phát triển bởi'}
-ICON = {'paste': 'M9 4h6v3H9zM15 5h3v15H6V5h3', 'go': 'M12 4v11m-5-5 5 5 5-5M5 20h14', 'tell': 'M4 13v7h16v-7M12 3v12M8 7l4-4 4 4'}
-icon = lambda k: f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{ICON[k]}"/></svg>'
+          'ar': 'حفظ في الصور', 'hi': 'फ़ोटो में सेव करें', 'bn': 'ফটোতে সেভ করুন', 'ur': 'تصاویر میں محفوظ کریں', 'fil': 'I-save sa Photos', 'th': 'บันทึกไปยังรูปภาพ', 'vi': 'Lưu vào Ảnh', 'ur-Latn': 'Photos mein save karein'}
+BY = {'en': 'Made by', 'id': 'Dibuat oleh', 'ms': 'Dibuat oleh', 'pt': 'Feito por', 'es': 'Hecho por', 'fr': 'Créé par', 'de': 'Entwickelt von', 'tr': 'Hazırlayan', 'ar': 'من تطوير', 'hi': 'निर्माता', 'bn': 'তৈরি করেছে', 'ur': 'تیار کردہ', 'fil': 'Gawa ng', 'th': 'พัฒนาโดย', 'vi': 'Phát triển bởi', 'ur-Latn': 'Banane wale'}
+ICON = {'paste': 'M9 4h6v3H9zM15 5h3v15H6V5h3', 'go': 'M12 4v11m-5-5 5 5 5-5M5 20h14', 'tell': 'M4 13v7h16v-7M12 3v12M8 7l4-4 4 4',
+        'video': 'M4 6h11v12H4zM15 10l5-3v10l-5-3', 'sound': 'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z', 'photo': 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01', 'ring': 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+        'sun': 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', 'moon': 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z', 'globe': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
+        'check': 'M5 12.5l4.5 4.5L19 7.5', 'heart': 'M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z', 'play': 'M7 4.5v15l12-7.5z', 'shield': 'M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6zM8.500 12l2.500 2.500 4.500-5', 'copy': 'M9 9h11v11H9zM5 15H4V4h11v1', 'list': 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', 'phone': 'M7 3h10v18H7zM11 18h2',
+        'score': 'M12 3c1 4 6 5.500 6 11a6 6 0 0 1-12 0c0-2.500 1.500-4 2.500-5.500.5 1.500 1 2 2 2.500C10 8 10.500 5.500 12 3z'}
+icon = lambda k, c='': f'<svg viewBox="0 0 24 24" aria-hidden="true"{c and f' class="{c}"'}><path d="{ICON[k]}"/></svg>'
 L = {
  'en': dict(name='English', tip='Use VidGrab in English',
   title='VidGrab Web: save public TikTok videos in your browser', desc='Paste a public TikTok link and save the video, its sound or its photos. Free, no account, nothing to install. Up to 100 links at once.',
@@ -88,29 +113,58 @@ L = {
 }
 
 L.update(NEW)
-L = {k: {**L[k], **X[k], **P[k]} for k in ORDER}
-TOOLS = {'': 'video', 'mp3/': 'sound', 'photo/': 'photo'}  # folder: what the page puts first
+L = {k: {**L[k], **X[k], **P[k], **N[k]} for k in ORDER} | {'ur-Latn': {**ROMAN, **N['ur-Latn']}}
+for _k in L:
+    L[_k]['s'] = S[_k]
+TOOLS = {'': 'video', 'mp3/': 'sound', 'photo/': 'photo', 'ringtone/': 'ring', 'viral-score/': 'score'}  # folder: what the page puts first
 APP_PAGES = {'id', 'pt', 'es', 'ar', 'hi', 'fil'}  # languages the app's own page exists in
 RTL = {'ar', 'ur'}
 
 e = html.escape
-CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src https: blob:; connect-src https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'"
+# Runs before the first paint, so a visitor who chose light or dark never sees the other one flash by.
+THEME_JS = ("(function(d){try{var t=localStorage.vgTheme;if(t)d.dataset.theme=t}catch(e){}"
+            "document.addEventListener('click',function(e){if(!e.target.closest('#theme'))return;"
+            "var k=d.dataset.theme?d.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;d.dataset.theme=k?'light':'dark';"
+            "try{localStorage.vgTheme=d.dataset.theme}catch(e){}})})(document.documentElement)")
+CSP = "default-src 'none'; script-src 'self' 'sha256-" + base64.b64encode(hashlib.sha256(THEME_JS.encode()).digest()).decode() + "'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src https: blob:; connect-src https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'"
+CSS = re.sub(r'\s*([{};,>])\s*', r'\1', re.sub(r'/\*.*?\*/|\n', '', (ROOT / 'style.css').read_text('utf-8'))).replace(';}', '}')
+AD_CSS = '.ad{margin:56px auto 0;max-width:336px;min-height:300px;text-align:center}.ad small{display:block;margin-bottom:6px;font-size:12px;color:var(--muted);opacity:.75}.ad ins{display:block;height:280px}.ad:has(ins[data-ad-status=unfilled]),ins.adsbygoogle[data-ad-status=unfilled]{display:none!important}'
 js = lambda d: json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
-folder = lambda c: '' if c == 'en' else c + '/'
+folder = lambda c: {'en': '', 'ur-Latn': 'roman-urdu/'}.get(c, c + '/')
 
 
-def head(lang, title, desc, url, root, extra='', mode=''):
-    card = f'{BASE}og/{lang}.jpg?v={V}'
+def head(lang, title, desc, url, root, extra='', mode='', ads=False):
+    ads = ads and ADS
+    policy = ADS_CODE if ads else f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
+    card = f'{BASE}og/{"en" if lang == "ur-Latn" else lang}.jpg?v={V}'
     return f'''<!doctype html>
 <html lang="{lang}"{' dir="rtl"' if lang in RTL else ''} data-root="{root}"{mode and f' data-mode="{mode}"'}><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="{CSP}">
-<title>{e(title)}</title><meta name="description" content="{e(desc)}">
+{policy}
+{ADS_TAG}<title>{e(title)}</title><meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">{extra}
-<meta name="theme-color" content="#07151f"><meta name="referrer" content="no-referrer">
+<script>{THEME_JS}</script>
+<meta name="theme-color" content="#f6fbfc" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#07131c" media="(prefers-color-scheme: dark)"><meta name="referrer" content="no-referrer">
 <link rel="icon" href="{root}icon-192.png"><link rel="apple-touch-icon" href="{root}icon-192.png"><link rel="manifest" href="{root}manifest.webmanifest">
 <meta property="og:type" content="website"><meta property="og:site_name" content="VidGrab"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{card}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="{root}style.css?v={V}">'''
+<style>{CSS}{AD_CSS if ads else ''}</style>'''
+
+
+AD = f'''<aside class="ad" aria-label="Advertisement"><small>Advertisement</small><ins class="adsbygoogle" data-ad-client="ca-pub-7539702293068899" data-ad-slot="{SLOT}" data-ad-format="rectangle" data-full-width-responsive="false"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({{}})</script></aside>
+''' if ADS else ''  # one place, far from the save buttons
+
+
+def bar(c, home, root, app_page=''):
+    """The top line of every page."""
+    t = L[c]
+    lang = f'<a class="top" href="#langs">{icon("globe")}{t["name"]}</a>' if app_page else ''
+    app = f'<a class="top droid" href="{app_page}">{e(t["app_h"])}</a>' if app_page else ''
+    return f'<header><div class="wrap"><a class="brand" href="{home}"><img src="{root}logo.webp" alt="" width="40" height="40">VidGrab</a>{app}{lang}<button class="top" id="theme" type="button" aria-label="{e(t["u"][11])}">{icon("sun", "sun")}{icon("moon", "moon")}</button></div></header>'
+
+
+def reads(c, root, skip=''):
+    """Links to the how-to pages in this language."""
+    return ''.join(f'<li><a href="{root}guide/{g[0]}/">{e(g[4])}<span>{e(g[3])}</span></a></li>' for g in GUIDES if g[1] == c and g[0] != skip)
 
 
 def page(c, end=''):
@@ -118,63 +172,114 @@ def page(c, end=''):
     ui = t['ui'] + [t['cover'], t['all'], PHOTOS[c]]
     root = '../' * ((c != 'en') + bool(end)) or './'
     url = BASE + folder(c) + end
+    (t['title'], t['desc']), (h1, hot) = t['t'], t['h']
     if end == 'mp3/':
-        t['title'], t['h1'], t['desc'], t['sub'], note = t['m']
+        t['title'], h1, t['desc'], t['sub'], note = t['m']
         t['know'] = [note] + t['know']
     if end == 'photo/':
-        t['title'], t['h1'], t['desc'], t['sub'], note, step = t['p']
+        t['title'], h1, t['desc'], t['sub'], note, step = t['p']
         t['know'] = [note] + t['know'][:1] + t['know'][2:]
         t['steps'] = t['steps'][:2] + [step]
-    faq = [(q, a) for q, a in t['faq'] if q]
-    assert len(ui) == len(KEYS), c
-    names = [ui[2], 'MP3', ui[5]]
-    tabs = ''.join(f'<a href="{root}{folder(c)}{k}"{" aria-current=page" if k == end else ""}>{e(n)}</a>' for k, n in zip(TOOLS, names))
+    if end == 'ringtone/':
+        t['title'], h1, t['desc'], t['sub'], note, step = t['r']
+        t['know'] = [note, t['m'][4]] + t['know'][:1] + t['know'][2:]
+        t['steps'] = t['steps'][:2] + [step]
+    if end == 'viral-score/':
+        t['title'], h1, t['desc'], t['sub'], note, step = t['s']['r']
+        t['know'] = [note] + t['know'][:1] + t['know'][2:]
+        t['steps'] = t['steps'][:2] + [step]
+    faq = [(q, a) for q, a in ([] if end else [t['wm']]) + list(t['faq']) if q]
+    assert len(ui) == len(KEYS) and len(t['u']) == len(KEYS2), c
+    names = [ui[2], 'MP3', ui[5], t['ring'], t['s']['tab']]
+    tabs = ''.join(f'<a href="{root}{folder(c)}{k}"{" aria-current=page" if k == end else ""}>{icon(m)}{e(n)}</a>' for (k, m), n in zip(TOOLS.items(), names))
     link = lambda k: root + folder(k) + end
     alts = '\n' + ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{folder(k)}{end}">' for k in L) + f'<link rel="alternate" hreflang="x-default" href="{BASE}{end}">'
     langs = ''.join(f'<span aria-current="page">{v["name"]}</span>' if k == c else f'<a href="{link(k)}" hreflang="{k}" lang="{k}" data-tip="{e(v["tip"])}">{v["name"]}</a>' for k, v in L.items())
-    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': t['h1'] + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech'}},
+    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': h1 + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'browserRequirements': 'JavaScript', 'featureList': [a for a, _ in t['why']], 'image': f'{BASE}icon-512.png', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE}},
               {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]
+    if end:
+        schema.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]})
     app_page = SITE + ('detail/vidgrab.html' if c not in APP_PAGES else f'vidgrab/{c}.html')
-    return head(c, t['title'], t['desc'], url, root, alts, TOOLS[end]) + f'''
+    guides = reads(c, root)
+    why = ''.join(f'<li>{icon(i)}<h3>{e(a)}</h3><p>{e(b)}</p></li>' for i, (a, b) in zip(('shield', 'play', 'ring', 'copy', 'list', 'phone'), t['why']))
+    return head(c, t['title'], t['desc'], url, root, alts, TOOLS[end], ads=end != 'viral-score/') + f'''
 <script type="application/ld+json">{js(schema)}</script>
 </head><body>
-<header><div class="wrap"><a class="brand" href="{root}{folder(c)}"><img src="{root}logo.webp" alt="" width="38" height="38">VidGrab</a><a class="get" href="{app_page}">{e(t['app_h'])}</a></div></header>
+{bar(c, root + folder(c), root, app_page)}
 <main class="wrap">
 <div class="tip" id="tip" hidden></div>
-<div class="hero"><div class="glow" aria-hidden="true"></div><h1>{e(t['h1'])}</h1><p class="sub">{e(t['sub'])}</p>
+<div class="hero"><div class="glow" aria-hidden="true"></div><div class="bits" aria-hidden="true">{icon('heart')}{icon('sound')}{icon('play')}{icon('heart')}</div>
+<h1>{e(h1)}{'' if end else f' <span>{e(hot)}</span>'}</h1><p class="sub">{e(t['sub'])}</p>
 <nav class="tabs" aria-label="TikTok">{tabs}</nav>
-<form id="form"><label for="links">{e(t['label'])}</label>
-<textarea id="links" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" placeholder="{e(t['ph'])}"></textarea>
-<div class="go"><button id="paste" type="button">{icon('paste')}{e(t['paste'])}</button><button id="go">{icon('go')}{e(t['go'])}</button></div>
+<form id="form"><label class="sr" for="links">{e(t['label'])}</label>
+<div class="box"><textarea id="links" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" placeholder="{e(t['label'])}"></textarea><button id="paste" type="button">{icon('paste')}{e(t['paste'])}</button></div>
+<button id="go">{icon('score' if end == 'viral-score/' else 'go')}{e(t['s']['tab'] if end == 'viral-score/' else t['go'])}</button>
 <p class="rights">{e(t['rights'])}</p></form>
 <noscript><p>JavaScript is needed to use this page.</p></noscript>
 <div class="bar"><p id="status" role="status"></p><button id="saveall" type="button" hidden>{e(t['saveall'])}</button></div>
 <ul id="results"></ul>
+<div id="recent" hidden><div class="rhead"><h2>{e(t['u'][7])}</h2><button class="link" id="forget" type="button">{e(t['u'][8])}</button></div><div class="rlist"></div></div>
+<ul class="chips">{''.join(f'<li>{icon("check")}{e(x)}</li>' for x in t['chips'])}</ul>
 <div class="tools"><button id="add" type="button" hidden>{e(t['add'])}</button><button id="share" type="button">{e(t['share'])}</button></div></div>
-<section><h2>{e(t['how'])}</h2><ol class="steps">{''.join(f'<li>{e(x)}</li>' for x in t['steps'])}</ol></section>
-<section><h2>{e(t['dev_h'])}</h2><div class="devices">{''.join(f'<div><h3>{e(a)}</h3><p>{e(b)}</p></div>' for a, b in t['dev'])}</div></section>
+<section class="mid"><h2>{e(t['how'])}</h2><ol class="steps">{''.join(f'<li><span>{e(x)}</span></li>' for x in t['steps'])}</ol></section>
+<section class="mid"><h2>{e(t['why_h'])}</h2><ul class="why6">{why}</ul></section>
+{AD if end != 'viral-score/' else ''}<section><h2>{e(t['dev_h'])}</h2><div class="devices">{''.join(f'<div><h3>{e(a)}</h3><p>{e(b)}</p></div>' for a, b in t['dev'])}</div></section>
+<section class="faq"><h2>{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}</section>
 <section><h2>{e(t['know_h'])}</h2><ul class="know">{''.join(f'<li>{e(x)}</li>' for x in t['know'])}</ul></section>
-<section><h2>{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}</section>
-<section class="app"><img src="{root}logo.webp" alt="" width="72" height="72" loading="lazy"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}page">{e(t['app_b'])}</a></div></section>
+{f'<section><h2>{READS[c]}</h2><ul class="reads">{guides}</ul></section>' if guides else ''}
+<section class="app"><img src="{root}logo.webp" alt="" width="84" height="84" loading="lazy"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}page">{e(t['app_b'])}</a></div></section>
 <section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section>
 </main>
-<footer><div class="wrap"><nav class="langs" aria-label="Language">{langs}</nav>
+<footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a></div></footer>
 <template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
-<script type="application/json" id="i18n">{js(dict(zip(KEYS, ui)))}</script>
+<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']])))}</script>
 <script src="{root}app.js?v={V}"></script>
 </body></html>
 '''
 
 
+READS = {'en': 'Helpful guides', 'ur-Latn': 'Tafseeli tareeqa'}
+
+
+def guide(g):
+    slug, c, title, desc, h1, lead, secs, button, tool = g
+    url, root = f'{BASE}guide/{slug}/', '../../'
+    body = ''.join(f'<h2>{e(h)}</h2>' + ''.join('<ol>' + ''.join(f'<li>{e(y)}</li>' for y in x) + '</ol>' if isinstance(x, list) else f'<p>{e(x)}</p>' for x in items) for h, items in secs)
+    home = root + folder(c)
+    more = reads(c, root, slug) or reads('en', root)
+    schema = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': h1, 'description': desc, 'inLanguage': c, 'datePublished': DATE, 'dateModified': DATE, 'image': f'{BASE}og/en.jpg', 'author': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE + 'about.html'}, 'mainEntityOfPage': url},
+              {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]}]
+    return head(c, title, desc, url, root) + f'''
+<script type="application/ld+json">{js(schema)}</script>
+</head><body>
+{bar(c, home, root)}
+<main class="wrap doc"><nav class="crumb"><a href="{home}">VidGrab</a> &rsaquo; {e(h1)}</nav>
+<h1>{e(h1)}</h1><p class="sub">{e(lead)}</p>{body}
+<p style="margin:34px 0"><a class="install" href="{home}{tool}">{e(button)}</a></p>
+<h2>{READS[c]}</h2><ul class="reads">{more}</ul>
+<section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section></main>
+<footer><div class="wrap"><a href="{home}">VidGrab</a> &middot; <a href="{root}privacy.html">{e(L[c]['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a></div></footer>
+</body></html>
+'''
+
+
+ADS_TEXT = '''<h2>Google ads and cookies</h2>
+<p>This site uses Google AdSense to pay for itself. Google and other third-party vendors use cookies to show ads based on your earlier visits to this site and other websites. Google and its partners may read or place cookies in your browser, or use web beacons, your IP address and other identifiers, to show and measure ads.</p>
+<ul class="know"><li>You can turn off personalised ads in <a href="https://myadcenter.google.com/">Google’s My Ad Center</a>.</li><li>You can opt out of many other vendors at <a href="https://www.aboutads.info/choices/">aboutads.info</a>.</li><li>Where the law asks for it, a message from Google asks for your choice first.</li><li>Google explains how it uses this information in <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites that use its services</a>.</li></ul>
+<p>The link you paste and the files you save are not given to the ad companies by us.</p>
+''' if ADS else ''
+
 PRIVACY = f'''
-<header><div class="wrap"><a class="brand" href="./"><img src="logo.webp" alt="" width="38" height="38">VidGrab</a></div></header>
+{bar('en', './', './')}
 <main class="wrap doc"><h1>Privacy and copyright</h1>
 <p>Effective 28 December 2026. This page is about VidGrab Web. The Android app has <a href="{SITE}privacy/vidgrab.html">its own policy</a>.</p>
 <h2>What happens to your link</h2>
-<p>VidGrab Web runs in your browser. We have no server, no account system, no ads and no analytics on this page, and we do not receive or keep your links or files.</p>
+<p>VidGrab Web runs in your browser. We have no server and no account system{"" if ADS else ", no ads and no analytics on this page"}, and we do not receive or keep your links or files.</p>
 <ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page and receives your IP address, as any web host does.</li></ul>
 <p>The Google Play links on this page carry a tag that says the visit came from here. These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
+{ADS_TEXT}<h2>What stays on your device</h2>
+<p>The page remembers your choice of light or dark and the last twelve posts you saved, so that you can open them again. This list is kept only in your browser and is not sent to us. The Clear button beside the list removes it. Ringtones are cut inside your browser, and the code for opening a video on your phone is drawn there too.</p>
 <h2>Copyright</h2>
 <p>Videos belong to the people who made them. Save only your own videos or ones you have permission to keep, and follow TikTok’s terms and your local law. VidGrab does not host, copy or list any video, and it does not open private videos.</p>
 <p>If you hold rights in a work and have a concern about this page, write to <a href="mailto:{MAIL}">{MAIL}</a>.</p>
@@ -184,9 +289,12 @@ PRIVACY = f'''
 '''
 
 
+OUT = Path(sys.argv[2]) if ADS and len(sys.argv) > 2 else ROOT
+
+
 def write(p, s):
-    (ROOT / p).parent.mkdir(parents=True, exist_ok=True)
-    (ROOT / p).write_text(s, encoding='utf-8', newline='\n')
+    (OUT / p).parent.mkdir(parents=True, exist_ok=True)
+    (OUT / p).write_text(s, encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':
@@ -194,8 +302,10 @@ if __name__ == '__main__':
         for end in TOOLS:
             write(folder(c) + end + 'index.html', page(c, end))
     write('privacy.html', head('en', 'Privacy and copyright – VidGrab Web', 'What VidGrab Web sends, to whom, and how to raise a copyright concern.', BASE + 'privacy.html', './') + '\n</head><body>' + PRIVACY)
-    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [BASE + 'privacy.html']
+    for g in GUIDES:
+        write(f'guide/{g[0]}/index.html', guide(g))
+    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [f'{BASE}guide/{g[0]}/' for g in GUIDES] + [BASE + 'privacy.html']
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{DATE}</lastmod></url>\n' for u in urls) + '</urlset>\n')
-    write('manifest.webmanifest', json.dumps({'name': 'VidGrab Web', 'short_name': 'VidGrab', 'description': L['en']['desc'], 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#07151f', 'theme_color': '#07151f', 'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}], 'share_target': {'action': './', 'method': 'GET', 'params': {'title': 'title', 'text': 'text', 'url': 'url'}}}, indent=1))
+    write('manifest.webmanifest', json.dumps({'name': 'VidGrab Web', 'short_name': 'VidGrab', 'description': L['en']['desc'], 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#07131c', 'theme_color': '#07131c', 'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}], 'share_target': {'action': './', 'method': 'GET', 'params': {'title': 'title', 'text': 'text', 'url': 'url'}}}, indent=1))
     write('.nojekyll', '')
     print('built', len(L), 'languages')

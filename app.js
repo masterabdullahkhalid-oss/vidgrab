@@ -8,7 +8,9 @@ const GAP_MS = 1200; // TikWM allows about one request a second
 const T = JSON.parse(document.getElementById('i18n').textContent);
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const MODE = document.documentElement.dataset.mode; // video, sound or photo: what this page puts first
+const MODE = document.documentElement.dataset.mode; // video, sound, photo, ring or score: what this page puts first
+const LANG = document.documentElement.lang.replace('ur-Latn', 'en-GB'), // Roman Urdu writes numbers and dates the English way
+  calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const list = $('results'), form = $('form'), box = $('links'), statusLine = $('status'), saveAllBtn = $('saveall');
 
 const LINK = /(?:https?:\/\/)?(?:(?:www|m)\.tiktok\.com\/[^\s"'<>]+|(?:vm|vt)\.tiktok\.com\/[^\s"'<>]+)/gi;
@@ -43,6 +45,39 @@ function el(tag, cls, text) {
   if (text) e.textContent = text;
   return e;
 }
+
+const ICONS = {
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1', score: 'M12 3c1 4 6 5.5 6 11a6 6 0 0 1-12 0c0-2.5 1.5-4 2.5-5.5.5 1.5 1 2 2 2.500C10 8 10.500 5.500 12 3z', ring: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', phone: 'M7 3h10v18H7zM11 18h2',
+  play: 'M7 4.5v15l12-7.5z', heart: 'M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z'
+};
+function icon(name, cls) {
+  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+  if (cls) s.setAttribute('class', cls);
+  p.setAttribute('d', ICONS[name]); s.append(p);
+  return s;
+}
+function mini(name, label, action) {
+  const b = el('button', 'mini');
+  b.type = 'button';
+  b.append(icon(name), el('span', '', label));
+  b.addEventListener('click', () => action(b));
+  return b;
+}
+
+// A few hearts fly up from the button when a file is saved.
+function hearts(from) {
+  if (calm) return;
+  const r = from.getBoundingClientRect();
+  for (let i = 0; i < 12; i++) {
+    const h = icon('heart', 'heart'), a = Math.PI * (1.12 + .76 * i / 11), far = 90 + Math.random() * 90;
+    h.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--x:${Math.cos(a) * far * 1.4}px;--y:${Math.sin(a) * far}px;--r:${Math.random() * 80 - 40}deg;--c:${i % 3 ? '#ff4672' : '#22cfd4'};animation-delay:${i * 18}ms`;
+    document.body.append(h);
+    setTimeout(() => h.remove(), 1500);
+  }
+}
+
+const number = n => new Intl.NumberFormat(LANG, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
 let lastCall = 0;
 async function lookUp(link) {
@@ -201,6 +236,8 @@ function saveButton(name, label, bytes, urls, kind, again) {
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     b.classList.add('done');
     text.textContent = label + ' ✓';
+    hearts(b);
+    remember(b.closest('.card'));
     say(T.saved);
     if (kind !== 'sound') photosButton(b, blob, filename);
     offerApp(b.closest('.card'));
@@ -241,7 +278,12 @@ function fill(card, d, link) {
   const user = d.author?.unique_id || '';
   main.append(el('h3', '', d.title || 'TikTok ' + d.id));
   main.lastChild.dir = 'auto';
-  if (user) { const p = el('p', 'user'), b = el('bdi', '', '@' + user); b.dir = 'ltr'; p.append(b); main.append(p); }
+  const who = el('p', 'who'), count = (name, n) => { if (n > 0) { const s = el('span'); s.append(icon(name), number(n)); who.append(s); } };
+  if (user) { const b = el('bdi', '', '@' + user); b.dir = 'ltr'; who.append(b); }
+  count('play', d.play_count); count('heart', d.digg_count);
+  if (d.create_time) who.append(el('span', '', new Intl.DateTimeFormat(LANG, { dateStyle: 'medium' }).format(d.create_time * 1000)));
+  main.append(who);
+  card.post = { l: link, t: (d.title || '@' + user).slice(0, 80) };
   const name = ('VidGrab-' + (user || 'video') + '-' + d.id).replace(/[^\w.-]+/g, '_');
   const row = el('div', 'saves');
   if (photos.length) {
@@ -260,14 +302,244 @@ function fill(card, d, link) {
   if (at.sound.length) row[MODE === 'sound' ? 'prepend' : 'append'](saveButton(name + '-sound', T.sound, 0, at.sound, 'sound', again('sound')));
   if (cover && !photos.length) row[MODE === 'photo' ? 'prepend' : 'append'](saveButton(name + '-cover', T.cover, 0, [cover], 'cover', again('cover')));
   main.append(row);
+  const extra = el('div', 'extra');
+  if (d.play_count > 0) {
+    const b = mini('score', T.score, b => scoreCard(card, d, cover, b));
+    b.classList.add('rank');
+    extra.append(b);
+  }
+  if (at.sound.length) {
+    const b = mini('ring', T.cut, b => cutter(card, name, at.sound, again('sound'), b));
+    b.classList.add('cut');
+    extra.append(b);
+  }
+  if (d.title) extra.append(mini('copy', T.copy, async b => {
+    try { await navigator.clipboard.writeText(d.title); b.lastChild.textContent = T.copied + ' ✓'; setTimeout(() => { b.lastChild.textContent = T.copy; }, 2000); }
+    catch { say(T.err_paste, true); }
+  }));
+  if (!matchMedia('(pointer: coarse)').matches) extra.append(mini('phone', T.phone, b => phoneCode(main, link, b)));
+  main.append(extra);
   card.append(pic, main);
+  if (MODE === 'score') { main.insertBefore(extra, row); extra.querySelector('.rank')?.click(); }
+  if (MODE === 'ring') { main.insertBefore(extra, row); extra.querySelector('.cut')?.click(); }
 }
+
+// ---------- open the same post on a phone ----------
+let qrReady;
+const qrCode = () => qrReady ||= new Promise((ok, no) => {
+  const s = document.createElement('script');
+  s.src = document.documentElement.dataset.root + 'qr.js?v=' + new URL(document.currentScript?.src || document.querySelector('script[src*="app.js"]').src).searchParams.get('v');
+  s.onload = ok; s.onerror = () => { qrReady = null; no(); };
+  document.head.append(s);
+});
+async function phoneCode(main, link, b) {
+  const open = main.querySelector('.scan');
+  if (open) { open.remove(); b.setAttribute('aria-expanded', 'false'); return; }
+  try { await qrCode(); } catch { say(T.err_net, true); return; }
+  if (main.querySelector('.scan')) return;
+  // After the #, so the link is never sent to the server that hosts this page.
+  const m = QR.encode(document.querySelector('link[rel=canonical]').href + '#' + link), c = el('canvas'), g = c.getContext('2d'), k = 4;
+  c.width = c.height = (m.length + 8) * k;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+  m.forEach((row, y) => row.forEach((on, x) => on && g.fillRect((x + 4) * k, (y + 4) * k, k, k)));
+  const box = el('div', 'panel scan');
+  box.append(c, el('p', '', T.scan));
+  main.append(box);
+  b.setAttribute('aria-expanded', 'true');
+}
+
+// ---------- viral score ----------
+// Reactions for every 100 views, on a curve that never quite reaches 100: 5 gives 43, 10 gives 67, 20 gives 89.
+const reactions = d => ['digg_count', 'comment_count', 'share_count', 'collect_count'].reduce((n, k) => n + (d[k] > 0 ? d[k] : 0), 0) / d.play_count * 100;
+const scoreOf = rate => Math.max(1, Math.min(99, Math.round(100 * (1 - Math.exp(-rate / 9)))));
+const scorePage = () => new URL((MODE === 'video' ? './' : '../') + 'viral-score/', document.querySelector('link[rel=canonical]').href).href;
+
+function fitText(g, text, width, size, weight) {
+  do { g.font = `${weight} ${size}px system-ui,"Segoe UI",Roboto,"Noto Sans",sans-serif`; size -= 2; } while (g.measureText(text).width > width && size > 18);
+}
+async function paintScore(d, cover, score, rate) {
+  const W = 1080, H = 1350, c = el('canvas'), g = c.getContext('2d'), mid = W / 2;
+  c.width = W; c.height = H;
+  if (document.documentElement.dir === 'rtl') g.direction = 'rtl';
+  g.fillStyle = '#07131c'; g.fillRect(0, 0, W, H);
+  if (cover) try {
+    const pic = await createImageBitmap(await (await fetch(cover, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) })).blob()), k = Math.max(W / pic.width, H / pic.height) * 1.1;
+    g.filter = 'blur(26px)'; g.drawImage(pic, (W - pic.width * k) / 2, (H - pic.height * k) / 2, pic.width * k, pic.height * k); g.filter = 'none';
+  } catch { /* the card also works without the picture */ }
+  const shade = g.createLinearGradient(0, 0, W, H);
+  shade.addColorStop(0, 'rgba(5,66,78,.84)'); shade.addColorStop(.5, 'rgba(7,19,28,.8)'); shade.addColorStop(1, 'rgba(110,8,48,.86)');
+  g.fillStyle = shade; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.fillStyle = '#fff';
+  fitText(g, T.score, 900, 76, 800); g.fillText(T.score, mid, 132);
+  const user = d.author?.unique_id ? '@' + d.author.unique_id : '';
+  g.save(); g.direction = 'ltr'; g.fillStyle = '#b9d3da'; fitText(g, user, 900, 46, 600); g.fillText(user, mid, 200); g.restore();
+  // the ring
+  const y = 520, r = 236, from = Math.PI * .75, all = Math.PI * 1.5, paint = g.createLinearGradient(mid - r, y, mid + r, y);
+  paint.addColorStop(0, '#35e4e0'); paint.addColorStop(.55, '#8a7bff'); paint.addColorStop(1, '#ff4672');
+  g.lineCap = 'round'; g.lineWidth = 46;
+  g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(mid, y, r, from, from + all); g.stroke();
+  g.strokeStyle = paint; g.beginPath(); g.arc(mid, y, r, from, from + all * score / 100); g.stroke();
+  g.save(); g.direction = 'ltr'; g.fillStyle = '#fff'; g.font = '800 226px system-ui,"Segoe UI",Roboto,sans-serif'; g.fillText(score, mid, y + 74);
+  g.fillStyle = '#b9d3da'; g.font = '600 50px system-ui,"Segoe UI",Roboto,sans-serif'; g.fillText('/ 100', mid, y + 146); g.restore();
+  const level = T.levels[score < 35 ? 0 : score < 60 ? 1 : score < 80 ? 2 : 3];
+  g.fillStyle = '#fff'; fitText(g, level, 800, 72, 800); g.fillText(level, mid, y + 292);
+  g.fillStyle = '#b9d3da'; const line = `${new Intl.NumberFormat(LANG, { maximumFractionDigits: 1 }).format(rate)} ${T.rate}`; fitText(g, line, 940, 40, 500); g.fillText(line, mid, y + 352);
+  [[T.views, d.play_count], [T.likes, d.digg_count], [T.comments, d.comment_count], [T.shares, d.share_count]].forEach(([name, n], i) => {
+    const x = 60 + i * 243;
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect ? g.roundRect(x, 922, 231, 138, 30) : g.rect(x, 922, 231, 138); g.fill();
+    g.fillStyle = '#fff'; fitText(g, number(n || 0), 200, 54, 800); g.fillText(number(n || 0), x + 115, 990);
+    g.fillStyle = '#b9d3da'; fitText(g, name, 205, 32, 500); g.fillText(name, x + 115, 1036);
+  });
+  g.fillStyle = '#fff'; fitText(g, T.beat, 940, 66, 800); g.fillText(T.beat, mid, 1168);
+  g.save(); g.direction = 'ltr'; g.fillStyle = '#7ff7e6'; fitText(g, scorePage().replace('https://', ''), 980, 36, 600); g.fillText(scorePage().replace('https://', '').replace(/\/$/, ''), mid, 1262); g.restore();
+  return c;
+}
+async function scoreCard(card, d, cover, b) {
+  const main = card.querySelector('.main'), open = main.querySelector('.score');
+  if (open) { open.remove(); b.setAttribute('aria-expanded', 'false'); return; }
+  if (b.disabled) return;
+  b.disabled = true;
+  const rate = reactions(d), score = scoreOf(rate), c = await paintScore(d, cover, score, rate), blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9));
+  b.disabled = false;
+  b.setAttribute('aria-expanded', 'true');
+  c.setAttribute('role', 'img');
+  c.setAttribute('aria-label', `${T.score}: ${score} / 100`);
+  const box = el('div', 'panel score'), row = el('div', 'saves'), share = el('button', 'save main1', T.sharescore), keep = el('button', 'save', T.savepic);
+  const file = new File([blob], `viral-score-${score}.jpg`, { type: 'image/jpeg' }), link = `${scorePage()}#beat=${score}`, text = `${T.score}: ${score}/100. ${T.beat}`;
+  share.type = keep.type = 'button';
+  const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+  share.addEventListener('click', async () => {
+    try {
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: text + ' ' + link });
+      else if (navigator.share) await navigator.share({ text, url: link });
+      else { save(); await navigator.clipboard.writeText(text + ' ' + link); say(T.copied + ' ✓'); }
+      hearts(share);
+    } catch { /* closed by the visitor */ }
+  });
+  keep.addEventListener('click', () => { save(); keep.textContent = T.savepic + ' ✓'; hearts(keep); });
+  row.append(share, keep);
+  box.append(c, row);
+  main.querySelector('.extra').after(box);
+  if (score >= 60) hearts(c);
+}
+// Opened from a friend's challenge.
+function dare() {
+  const n = +(location.hash.match(/^#beat=(\d{1,2})$/) || [])[1];
+  if (!n) return;
+  document.querySelector('.dare')?.remove();
+  form.before(el('p', 'dare', T.friend.replace('{n}', n)));
+}
+
+// ---------- ringtone ----------
+let audio, playing;
+function hush() { if (playing) { playing.onended = null; try { playing.stop(); } catch { /* already over */ } playing.done(); playing = null; } }
+
+function wav(buf, from, to) {
+  const rate = buf.sampleRate, ch = Math.min(2, buf.numberOfChannels), a = Math.floor(from * rate), n = Math.min(buf.length, Math.floor(to * rate)) - a;
+  const v = new DataView(new ArrayBuffer(44 + n * ch * 2)), text = (p, s) => [...s].forEach((c, i) => v.setUint8(p + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); v.setUint32(4, 36 + n * ch * 2, true); text(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * ch * 2, true); v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true); text(36, 'data'); v.setUint32(40, n * ch * 2, true);
+  const data = [...Array(ch).keys()].map(i => buf.getChannelData(i)), up = rate * .01, down = Math.min(n / 4, rate * .4);
+  for (let i = 0, p = 44; i < n; i++) {
+    const soft = Math.min(1, i / up, (n - i) / down); // no click at the start, a short fade at the end
+    for (const d of data) { v.setInt16(p, Math.max(-1, Math.min(1, d[a + i] * soft)) * 32767, true); p += 2; }
+  }
+  return new Blob([v.buffer], { type: 'audio/wav' });
+}
+
+function wave(c, buf, from, to) {
+  const w = c.width = c.clientWidth * 2, h = c.height = c.clientHeight * 2, g = c.getContext('2d'), d = buf.getChannelData(0), bars = Math.floor(w / 10), step = Math.floor(d.length / bars), css = getComputedStyle(c);
+  let top = .01;
+  const peaks = Array.from({ length: bars }, (_, i) => { let m = 0; for (let k = i * step; k < (i + 1) * step; k += 16) m = Math.max(m, Math.abs(d[k])); top = Math.max(top, m); return m; });
+  peaks.forEach((m, i) => {
+    const t = i / bars * buf.duration, y = Math.max(4, m / top * h * .94);
+    g.fillStyle = css.getPropertyValue(t >= from && t <= to ? '--red' : '--line');
+    g.fillRect(i * 10, (h - y) / 2, 6, y);
+  });
+}
+
+async function cutter(card, name, urls, again, b) {
+  const main = card.querySelector('.main'), open = card.querySelector('.cutter');
+  if (open) { hush(); open.remove(); b.setAttribute('aria-expanded', 'false'); return; }
+  if (b.disabled) return;
+  audio ||= new (window.AudioContext || window.webkitAudioContext)();
+  b.disabled = true;
+  const label = b.lastChild;
+  let buf;
+  try {
+    const blob = await getBlob(urls, p => { label.textContent = T.cut + (p ? ` ${p}%` : '…'); }, again);
+    buf = await audio.decodeAudioData(await blob.arrayBuffer());
+  } catch { /* told below */ }
+  b.disabled = false;
+  label.textContent = T.cut;
+  if (!buf) { say(T.err_net, true); return; }
+  b.setAttribute('aria-expanded', 'true');
+  const box = el('div', 'panel cutter'), c = el('canvas', 'wave'), end = Math.floor(buf.duration * 10) / 10;
+  const slider = (text, value) => {
+    const row = el('label', 'slide'), r = el('input'), o = el('output');
+    r.type = 'range'; r.min = 0; r.max = end; r.step = .1; r.value = value;
+    row.append(el('span', '', text), r, o);
+    r.show = () => { o.textContent = clock(+r.value) + '.' + Math.round(r.value * 10) % 10; };
+    return row;
+  };
+  const a = slider(T.from, 0), z = slider(T.to, Math.min(end, 29)), from = a.children[1], to = z.children[1], least = Math.min(1, end);
+  const draw = () => { from.show(); to.show(); wave(c, buf, +from.value, +to.value); };
+  from.addEventListener('input', () => { if (+from.value > to.value - least) from.value = to.value - least; hush(); draw(); });
+  to.addEventListener('input', () => { if (+to.value < +from.value + least) to.value = +from.value + least; hush(); draw(); });
+  const row = el('div', 'saves'), listen = el('button', 'save', '▶ ' + T.listen), keep = el('button', 'save main1', T.savecut);
+  listen.type = keep.type = 'button';
+  listen.addEventListener('click', async () => {
+    if (playing?.box === box) { hush(); return; }
+    hush();
+    await audio.resume();
+    const s = playing = audio.createBufferSource();
+    s.box = box; s.buffer = buf; s.connect(audio.destination);
+    s.done = () => { listen.textContent = '▶ ' + T.listen; };
+    s.onended = hush;
+    s.start(0, +from.value, to.value - from.value);
+    listen.textContent = '■ ' + T.listen;
+  });
+  keep.addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(wav(buf, +from.value, +to.value));
+    link.download = name + '-ringtone.wav';
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    keep.textContent = T.savecut + ' ✓';
+    say(T.saved);
+    hearts(keep); remember(card); offerApp(card);
+  });
+  row.append(keep, listen);
+  box.append(c, a, z, row);
+  main.querySelector('.extra').after(box);
+  draw();
+}
+
+// ---------- the last posts saved, kept only in this browser ----------
+const recentBox = $('recent');
+const recall = () => { try { const x = JSON.parse(localStorage.vgRecent || '[]'); return Array.isArray(x) ? x.filter(p => p && findLinks(p.l).length) : []; } catch { return []; } };
+function showRecent() {
+  const posts = recall();
+  recentBox.hidden = !posts.length;
+  recentBox.querySelector('.rlist').replaceChildren(...posts.map(p => {
+    const b = el('button', '', p.t || p.l);
+    b.type = 'button'; b.dir = 'auto';
+    b.addEventListener('click', () => { box.value = p.l; grow(); run(p.l); });
+    return b;
+  }));
+}
+function remember(card) {
+  if (!card?.post) return;
+  try { localStorage.vgRecent = JSON.stringify([card.post, ...recall().filter(p => p.l !== card.post.l)].slice(0, 12)); } catch { return; }
+  showRecent();
+}
+$('forget').addEventListener('click', () => { try { localStorage.removeItem('vgRecent'); } catch { /* storage is off */ } showRecent(); });
 
 const ERR = { net: 'err_net', busy: 'err_busy', fail: 'err_fail' };
 async function load(card, link) {
   card.className = 'card loading';
   card.replaceChildren(el('div', 'pic'), el('div', 'main'));
-  card.lastChild.append(el('p', 'user', T.loading), el('p', 'link', link));
+  card.lastChild.append(el('p', 'user', T.loading), el('p', 'link2', link));
   try {
     fill(card, await lookUp(link), link);
     card.className = 'card';
@@ -277,7 +549,7 @@ async function load(card, link) {
     const main = el('div', 'main'), again = el('button', 'again', T.retry);
     again.type = 'button';
     again.addEventListener('click', () => load(card, link).then(refresh));
-    main.append(el('p', 'why', T[ERR[e.message] || 'err_fail']), el('p', 'link', link), again);
+    main.append(el('p', 'why', T[ERR[e.message] || 'err_fail']), el('p', 'link2', link), again);
     card.replaceChildren(main);
     return false;
   }
@@ -295,6 +567,7 @@ async function run(text) {
   const over = links.length > MAX_LINKS;
   links = links.slice(0, MAX_LINKS);
   busy = true;
+  hush();
   $('go').disabled = true;
   list.replaceChildren();
   refresh();
@@ -306,7 +579,7 @@ async function run(text) {
     // On a phone the result starts below the screen, so bring it into view.
     if (i === 0 && cards[0].getBoundingClientRect().bottom > innerHeight) {
       box.blur();
-      $('results').previousElementSibling.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      $('results').previousElementSibling.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
     }
   }
   say(over ? T.max : links.length > 1 ? `${ok} / ${links.length}` + (ok === links.length ? ' ✓' : '') : '', over);
@@ -315,13 +588,17 @@ async function run(text) {
   refresh();
 }
 
+// The box grows with the list of links.
+function grow() { box.style.height = 'auto'; box.style.height = Math.max(48, box.scrollHeight) + 'px'; }
+box.addEventListener('input', grow);
+
 form.addEventListener('submit', e => { e.preventDefault(); run(box.value); });
 box.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run(box.value); } });
 box.addEventListener('paste', () => setTimeout(() => { if (findLinks(box.value).length) run(box.value); }, 0));
 
 if (navigator.clipboard?.readText) {
   $('paste').addEventListener('click', async () => {
-    try { box.value = await navigator.clipboard.readText(); run(box.value); }
+    try { box.value = await navigator.clipboard.readText(); grow(); run(box.value); }
     catch { box.focus(); say(T.err_paste, true); }
   });
 } else $('paste').hidden = true;
@@ -329,20 +606,28 @@ if (navigator.clipboard?.readText) {
 saveAllBtn.addEventListener('click', async () => {
   saveAllBtn.disabled = true;
   for (const row of list.querySelectorAll('.saves')) {
-    const photos = MODE === 'sound' ? [] : row.querySelectorAll('.photo');
-    for (const b of photos.length ? photos : [row.querySelector('.save')]) if (b) { await b.save(); await wait(400); }
+    const photos = MODE === 'sound' || MODE === 'ring' ? [] : row.querySelectorAll('.photo');
+    for (const b of photos.length ? photos : [row.querySelector(MODE === 'ring' ? '.save.sound' : '.save')]) if (b) { await b.save(); await wait(400); }
   }
   saveAllBtn.disabled = false;
 });
 
-// Opened from the phone's Share menu (installed web app).
-const q = new URLSearchParams(location.search);
-const shared = ['url', 'text', 'title'].map(k => q.get(k) || '').join(' ');
-if (findLinks(shared).length) {
-  box.value = findLinks(shared).join('\n');
+// Opened from the phone's Share menu (installed web app), or by scanning the code shown on a computer.
+function arrived() {
+  const q = new URLSearchParams(location.search);
+  let text = ['url', 'text', 'title'].map(k => q.get(k) || '').join(' ');
+  try { text += ' ' + decodeURIComponent(location.hash.slice(1)); } catch { /* not an address */ }
+  const links = findLinks(text);
+  if (!links.length) return;
+  box.value = links.join('\n');
+  grow();
   history.replaceState(null, '', location.pathname);
   run(box.value);
 }
+addEventListener('hashchange', () => { dare(); arrived(); });
+dare();
+arrived();
+showRecent();
 
 // Chrome and Edge tell the page when it can be put on the home screen.
 let installEvent;
