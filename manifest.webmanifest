@@ -1,7 +1,7 @@
 {
  "name": "VidGrab Web",
  "short_name": "VidGrab",
- "description": "Paste a public TikTok link and save the video, its sound or its photos. Free, no account, nothing to install. Up to 100 links at once.",
+ "description": "Free TikTok downloader for public videos. Paste a link and save the MP4 video, the sound or the photos. No account, no pop-ups, up to 100 links at once.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

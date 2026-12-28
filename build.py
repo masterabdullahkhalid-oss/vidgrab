@@ -3,16 +3,18 @@ import html
 import json
 from pathlib import Path
 
+from more import NEW, ORDER, P, X
+
 ROOT = Path(__file__).resolve().parent
 BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
 # The referrer tag lets Play Console count installs that came from this page.
 APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&referrer=utm_source%3Dvidgrab_web%26utm_medium%3D'
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
 MAIL = 'masterabdullahkhalid@gmail.com'
-V = 4
+V = 6
 DATE = '2026-12-28'
 
-KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste'.split()
+KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste cover all'.split()
 L = {
  'en': dict(name='English', tip='Use VidGrab in English',
   title='VidGrab Web: save public TikTok videos in your browser', desc='Paste a public TikTok link and save the video, its sound or its photos. Free, no account, nothing to install. Up to 100 links at once.',
@@ -79,15 +81,21 @@ L = {
   app_h='VidGrab para sa Android', app_p='May pila at diretso sa gallery ang pag-save.', app_b='Kunin sa Google Play', privacy='Privacy'),
 }
 
+L.update(NEW)
+L = {k: {**L[k], **X[k], **P[k]} for k in ORDER}
+TOOLS = {'': 'video', 'mp3/': 'sound', 'photo/': 'photo'}  # folder: what the page puts first
+APP_PAGES = {'id', 'pt', 'es', 'ar', 'hi', 'fil'}  # languages the app's own page exists in
+RTL = {'ar', 'ur'}
+
 e = html.escape
 CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'"
 js = lambda d: json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
 folder = lambda c: '' if c == 'en' else c + '/'
 
 
-def head(lang, title, desc, url, root, extra=''):
+def head(lang, title, desc, url, root, extra='', mode=''):
     return f'''<!doctype html>
-<html lang="{lang}"{' dir="rtl"' if lang == 'ar' else ''} data-root="{root}"><head>
+<html lang="{lang}"{' dir="rtl"' if lang in RTL else ''} data-root="{root}"{mode and f' data-mode="{mode}"'}><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
@@ -98,38 +106,54 @@ def head(lang, title, desc, url, root, extra=''):
 <link rel="stylesheet" href="{root}style.css?v={V}">'''
 
 
-def page(c):
-    t, root, url = L[c], './' if c == 'en' else '../', BASE + folder(c)
-    assert len(t['ui']) == len(KEYS), c
-    link = lambda k: root + folder(k)
-    alts = '\n' + ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{folder(k)}">' for k in L) + f'<link rel="alternate" hreflang="x-default" href="{BASE}">'
+def page(c, end=''):
+    t = dict(L[c])
+    ui = t['ui'] + [t['cover'], t['all']]
+    root = '../' * ((c != 'en') + bool(end)) or './'
+    url = BASE + folder(c) + end
+    if end == 'mp3/':
+        t['title'], t['h1'], t['desc'], t['sub'], note = t['m']
+        t['know'] = [note] + t['know']
+    if end == 'photo/':
+        t['title'], t['h1'], t['desc'], t['sub'], note, step = t['p']
+        t['know'] = [note] + t['know'][:1] + t['know'][2:]
+        t['steps'] = t['steps'][:2] + [step]
+    faq = [(q, a) for q, a in t['faq'] if q]
+    assert len(ui) == len(KEYS), c
+    names = [ui[2], 'MP3', ui[5]]
+    tabs = ''.join(f'<a href="{root}{folder(c)}{k}"{" aria-current=page" if k == end else ""}>{e(n)}</a>' for k, n in zip(TOOLS, names))
+    link = lambda k: root + folder(k) + end
+    alts = '\n' + ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{folder(k)}{end}">' for k in L) + f'<link rel="alternate" hreflang="x-default" href="{BASE}{end}">'
     langs = ''.join(f'<span aria-current="page">{v["name"]}</span>' if k == c else f'<a href="{link(k)}" hreflang="{k}" lang="{k}" data-tip="{e(v["tip"])}">{v["name"]}</a>' for k, v in L.items())
-    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': 'VidGrab Web', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech'}},
-              {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in t['faq']]}]
-    app_page = SITE + ('detail/vidgrab.html' if c == 'en' else f'vidgrab/{c}.html')
-    return head(c, t['title'], t['desc'], url, root, alts) + f'''
+    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': t['h1'] + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech'}},
+              {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]
+    app_page = SITE + ('detail/vidgrab.html' if c not in APP_PAGES else f'vidgrab/{c}.html')
+    return head(c, t['title'], t['desc'], url, root, alts, TOOLS[end]) + f'''
 <script type="application/ld+json">{js(schema)}</script>
 </head><body>
-<header><div class="wrap"><a class="brand" href="{link(c)}"><img src="{root}icon-192.png" alt="" width="38" height="38">VidGrab</a><a class="get" href="{app_page}">{e(t['app_h'])}</a></div></header>
+<header><div class="wrap"><a class="brand" href="{root}{folder(c)}"><img src="{root}icon-192.png" alt="" width="38" height="38">VidGrab</a><a class="get" href="{app_page}">{e(t['app_h'])}</a></div></header>
 <main class="wrap">
 <div class="tip" id="tip" hidden></div>
 <div class="hero"><h1>{e(t['h1'])}</h1><p class="sub">{e(t['sub'])}</p>
+<nav class="tabs" aria-label="TikTok">{tabs}</nav>
 <form id="form"><label for="links">{e(t['label'])}</label>
 <textarea id="links" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" placeholder="{e(t['ph'])}"></textarea>
 <div class="go"><button id="paste" type="button">{e(t['paste'])}</button><button id="go">{e(t['go'])}</button></div>
 <p class="rights">{e(t['rights'])}</p></form>
 <noscript><p>JavaScript is needed to use this page.</p></noscript>
 <div class="bar"><p id="status" role="status"></p><button id="saveall" type="button" hidden>{e(t['saveall'])}</button></div>
-<ul id="results"></ul></div>
+<ul id="results"></ul>
+<div class="tools"><button id="add" type="button" hidden>{e(t['add'])}</button><button id="share" type="button">{e(t['share'])}</button></div></div>
 <section><h2>{e(t['how'])}</h2><ol class="steps">{''.join(f'<li>{e(x)}</li>' for x in t['steps'])}</ol></section>
+<section><h2>{e(t['dev_h'])}</h2><div class="devices">{''.join(f'<div><h3>{e(a)}</h3><p>{e(b)}</p></div>' for a, b in t['dev'])}</div></section>
 <section><h2>{e(t['know_h'])}</h2><ul class="know">{''.join(f'<li>{e(x)}</li>' for x in t['know'])}</ul></section>
-<section><h2>{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in t['faq'])}</section>
+<section><h2>{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}</section>
 <section class="app"><img src="{root}icon-192.png" alt="" width="72" height="72"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}page">{e(t['app_b'])}</a></div></section>
 </main>
 <footer><div class="wrap"><nav class="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a></div></footer>
 <template id="promo"><li class="app promo"><img src="{root}icon-192.png" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a></div></li></template>
-<script type="application/json" id="i18n">{js(dict(zip(KEYS, t['ui'])))}</script>
+<script type="application/json" id="i18n">{js(dict(zip(KEYS, ui)))}</script>
 <script src="{root}app.js?v={V}"></script>
 </body></html>
 '''
@@ -153,15 +177,16 @@ PRIVACY = f'''
 
 
 def write(p, s):
-    (ROOT / p).parent.mkdir(exist_ok=True)
+    (ROOT / p).parent.mkdir(parents=True, exist_ok=True)
     (ROOT / p).write_text(s, encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':
     for c in L:
-        write(folder(c) + 'index.html', page(c))
+        for end in TOOLS:
+            write(folder(c) + end + 'index.html', page(c, end))
     write('privacy.html', head('en', 'Privacy and copyright – VidGrab Web', 'What VidGrab Web sends, to whom, and how to raise a copyright concern.', BASE + 'privacy.html', './') + '\n</head><body>' + PRIVACY)
-    urls = [BASE + folder(c) for c in L] + [BASE + 'privacy.html']
+    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [BASE + 'privacy.html']
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{DATE}</lastmod></url>\n' for u in urls) + '</urlset>\n')
     write('manifest.webmanifest', json.dumps({'name': 'VidGrab Web', 'short_name': 'VidGrab', 'description': L['en']['desc'], 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#07151f', 'theme_color': '#07151f', 'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}], 'share_target': {'action': './', 'method': 'GET', 'params': {'title': 'title', 'text': 'text', 'url': 'url'}}}, indent=1))
     write('.nojekyll', '')

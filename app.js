@@ -8,6 +8,7 @@ const GAP_MS = 1200; // TikWM allows about one request a second
 const T = JSON.parse(document.getElementById('i18n').textContent);
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const MODE = document.documentElement.dataset.mode; // video, sound or photo: what this page puts first
 const list = $('results'), form = $('form'), box = $('links'), statusLine = $('status'), saveAllBtn = $('saveall');
 
 const LINK = /(?:https?:\/\/)?(?:(?:www|m)\.tiktok\.com\/[^\s"'<>]+|(?:vm|vt)\.tiktok\.com\/[^\s"'<>]+)/gi;
@@ -65,13 +66,15 @@ async function lookUp(link) {
 
 function extension(blob, kind) {
   const t = blob.type;
-  if (kind === 'photo') return t.includes('webp') ? 'webp' : t.includes('png') ? 'png' : 'jpg';
+  if (kind === 'photo' || kind === 'cover') return t.includes('webp') ? 'webp' : t.includes('png') ? 'png' : 'jpg';
   if (kind === 'sound') return t.includes('mp4') || t.includes('m4a') ? 'm4a' : 'mp3';
   return 'mp4';
 }
 
 async function getBlob(urls, onProgress) {
-  for (const url of urls) {
+  // The file server sometimes drops a request, so the first address gets a second try at the end.
+  for (const [i, url] of [...urls, urls[0]].entries()) {
+    if (i === urls.length) await wait(1000);
     try {
       const res = await fetch(url, { referrerPolicy: 'no-referrer' });
       const type = res.headers.get('content-type') || '';
@@ -138,6 +141,22 @@ function saveButton(name, label, bytes, urls, kind) {
   return b;
 }
 
+// One tap for a whole photo post.
+function allButton(row, count) {
+  const b = el('button', 'save all');
+  b.type = 'button';
+  const info = el('small', '', String(count));
+  b.append(el('span', '', T.all), info);
+  b.addEventListener('click', async () => {
+    b.disabled = true;
+    let n = 0;
+    for (const p of row.querySelectorAll('.photo')) { info.textContent = `${++n} / ${count}`; await p.save(); await wait(400); }
+    info.textContent = `${row.querySelectorAll('.photo.done').length} / ${count}`;
+    b.disabled = false;
+  });
+  return b;
+}
+
 function fill(card, d) {
   card.replaceChildren();
   const cover = httpsUrl(d.origin_cover || d.cover);
@@ -158,14 +177,22 @@ function fill(card, d) {
   const name = ('VidGrab-' + (user || 'video') + '-' + d.id).replace(/[^\w.-]+/g, '_');
   const row = el('div', 'saves');
   if (photos.length) {
-    photos.forEach((u, i) => row.append(saveButton(`${name}-${i + 1}`, `${T.photo} ${i + 1}`, 0, [u], 'photo')));
+    if (photos.length > 1) row.append(allButton(row, photos.length));
+    photos.forEach((u, i) => {
+      const b = saveButton(`${name}-${i + 1}`, `${T.photo} ${i + 1}`, 0, [u], 'photo'), img = el('img');
+      img.alt = ''; img.referrerPolicy = 'no-referrer'; img.loading = 'lazy'; img.src = u;
+      img.addEventListener('error', () => img.remove());
+      b.prepend(img);
+      row.append(b);
+    });
   } else {
     const play = httpsUrl(d.play), hd = httpsUrl(d.hdplay);
     if (play) row.append(saveButton(name, T.video, d.size, [play, `${TIKWM}/video/media/play/${encodeURIComponent(d.id)}.mp4`], 'video'));
     if (hd && d.hd_size !== d.size) row.append(saveButton(name + '-hd', T.hd, d.hd_size, [hd, `${TIKWM}/video/media/hdplay/${encodeURIComponent(d.id)}.mp4`], 'video'));
   }
   const sound = httpsUrl(d.music);
-  if (sound) row.append(saveButton(name + '-sound', T.sound, 0, [sound], 'sound'));
+  if (sound) row[MODE === 'sound' ? 'prepend' : 'append'](saveButton(name + '-sound', T.sound, 0, [sound], 'sound'));
+  if (cover && !photos.length) row[MODE === 'photo' ? 'prepend' : 'append'](saveButton(name + '-cover', T.cover, 0, [cover], 'cover'));
   main.append(row);
   card.append(pic, main);
 }
@@ -236,7 +263,7 @@ if (navigator.clipboard?.readText) {
 saveAllBtn.addEventListener('click', async () => {
   saveAllBtn.disabled = true;
   for (const row of list.querySelectorAll('.saves')) {
-    const photos = row.querySelectorAll('.photo');
+    const photos = MODE === 'sound' ? [] : row.querySelectorAll('.photo');
     for (const b of photos.length ? photos : [row.querySelector('.save')]) if (b) { await b.save(); await wait(400); }
   }
   saveAllBtn.disabled = false;
@@ -250,6 +277,19 @@ if (findLinks(shared).length) {
   history.replaceState(null, '', location.pathname);
   run(box.value);
 }
+
+// Chrome and Edge tell the page when it can be put on the home screen.
+let installEvent;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('add').hidden = false; });
+$('add').addEventListener('click', () => { $('add').hidden = true; installEvent?.prompt(); });
+
+$('share').addEventListener('click', async () => {
+  const url = document.querySelector('link[rel=canonical]').href;
+  try {
+    if (navigator.share) await navigator.share({ title: document.title, url });
+    else { await navigator.clipboard.writeText(url); say(url + ' ✓'); }
+  } catch { /* closed by the visitor */ }
+});
 
 // Offer the visitor's own language. No redirect, so every language stays reachable.
 for (const code of navigator.languages || []) {
