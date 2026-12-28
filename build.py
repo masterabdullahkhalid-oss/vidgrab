@@ -1,0 +1,166 @@
+"""Builds the static VidGrab web pages, one per language. Run: python build.py"""
+import html
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
+APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab'
+SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
+MAIL = 'masterabdullahkhalid@gmail.com'
+V = 2
+DATE = '2026-12-28'
+
+KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste'.split()
+L = {
+ 'en': dict(name='English', tip='Use VidGrab in English',
+  title='VidGrab Web: save public TikTok videos in your browser', desc='Paste a public TikTok link and save the video, its sound or its photos. Free, no account, nothing to install. Up to 100 links at once.',
+  h1='Save a public TikTok video', sub='Paste the link, pick video or sound, and the file goes to your device. No account and nothing to install.',
+  label='TikTok link', ph='https://www.tiktok.com/@name/video/…', paste='Paste', go='Find video', rights='Save only your own videos or ones you have permission to keep.', saveall='Save all',
+  ui=['Finding the video…', 'Waiting', 'Video', 'Video, HD file', 'Sound', 'Photo', 'Saving…', 'Saved. Look in your Downloads folder.', 'Open the file', 'Try again', 'Only the first 100 links were used.', 'No TikTok link found. Copy the link in TikTok and paste it here.', 'This video could not be found. It may be private, deleted or blocked in your region.', 'No connection to the download service. Check your internet and try again.', 'The download service is busy. Wait a minute and try again.', 'The file could not be saved here. Use the "Open the file" link.', 'The browser did not allow pasting. Paste the link in the box yourself.'],
+  how='How it works', steps=['In TikTok, open the video, tap Share, then Copy link.', 'Paste the link here. For several videos, paste all the links together.', 'Choose Video or Sound. The file is saved in your Downloads folder.'],
+  know_h='Good to know', know=['Private and deleted videos cannot be saved.', 'The quality is whatever the source offers. The size is shown on each button.', 'Your link and IP address go to TikWM, the service that finds the file, and the file comes from TikTok’s servers. We have no server of our own and keep nothing.', 'VidGrab is independent and is not made or approved by TikTok.'],
+  faq_h='Questions', faq=[('Is it free?', 'Yes. There is no charge and no account.'), ('Where is my file?', 'In your browser’s Downloads folder. On iPhone, open the Files app and look in Downloads.'), ('Can I share to it from TikTok?', 'On Android, open this page in Chrome and choose Add to Home screen. VidGrab then appears in the Share menu.')],
+  app_h='VidGrab for Android', app_p='Keeps a queue and saves straight to your gallery.', app_b='Get it on Google Play', privacy='Privacy'),
+ 'id': dict(name='Bahasa Indonesia', tip='Gunakan VidGrab dalam Bahasa Indonesia',
+  title='VidGrab Web: simpan video TikTok publik di browser', desc='Tempel tautan TikTok publik dan simpan video, suara, atau fotonya. Gratis, tanpa akun, tanpa instalasi. Hingga 100 tautan sekaligus.',
+  h1='Simpan video TikTok publik', sub='Tempel tautan, pilih video atau suara, dan file tersimpan di perangkat Anda. Tanpa akun dan tanpa instalasi.',
+  label='Tautan TikTok', ph='https://www.tiktok.com/@nama/video/…', paste='Tempel', go='Cari video', rights='Simpan hanya video milik sendiri atau yang sudah Anda dapatkan izinnya.', saveall='Simpan semua',
+  ui=['Mencari video…', 'Menunggu', 'Video', 'Video, file HD', 'Suara', 'Foto', 'Menyimpan…', 'Tersimpan. Lihat di folder Download.', 'Buka file', 'Coba lagi', 'Hanya 100 tautan pertama yang diproses.', 'Tidak ada tautan TikTok. Salin tautan di TikTok lalu tempel di sini.', 'Video tidak ditemukan. Mungkin privat, sudah dihapus, atau diblokir di wilayah Anda.', 'Tidak terhubung ke layanan unduhan. Periksa internet Anda dan coba lagi.', 'Layanan unduhan sedang sibuk. Tunggu sebentar lalu coba lagi.', 'File tidak bisa disimpan di sini. Gunakan tautan "Buka file".', 'Browser tidak mengizinkan tempel otomatis. Tempel sendiri tautannya di kotak.'],
+  how='Cara kerja', steps=['Di TikTok, buka video, ketuk Bagikan, lalu Salin tautan.', 'Tempel tautan di sini. Untuk beberapa video, tempel semua tautan sekaligus.', 'Pilih Video atau Suara. File tersimpan di folder Download.'],
+  know_h='Perlu diketahui', know=['Video privat dan yang sudah dihapus tidak bisa disimpan.', 'Kualitas mengikuti file dari sumbernya. Ukurannya tertera di setiap tombol.', 'Tautan dan alamat IP Anda dikirim ke TikWM, layanan yang mencari file, dan file datang dari server TikTok. Kami tidak punya server sendiri dan tidak menyimpan apa pun.', 'VidGrab independen, tidak dibuat atau disetujui oleh TikTok.'],
+  faq_h='Pertanyaan', faq=[('Apakah gratis?', 'Ya. Tanpa biaya dan tanpa akun.'), ('Di mana file saya?', 'Di folder Download browser. Di iPhone, buka aplikasi File lalu lihat Unduhan.'), ('Bisakah berbagi langsung dari TikTok?', 'Di Android, buka halaman ini di Chrome dan pilih Tambahkan ke layar Utama. VidGrab lalu muncul di menu Bagikan.')],
+  app_h='VidGrab untuk Android', app_p='Punya antrean dan menyimpan langsung ke galeri.', app_b='Dapatkan di Google Play', privacy='Privasi'),
+ 'pt': dict(name='Português', tip='Use o VidGrab em português',
+  title='VidGrab Web: salve vídeos públicos do TikTok no navegador', desc='Cole um link público do TikTok e salve o vídeo, o som ou as fotos. Grátis, sem conta e sem instalar nada. Até 100 links de uma vez.',
+  h1='Salve um vídeo público do TikTok', sub='Cole o link, escolha vídeo ou som e o arquivo vai para o seu aparelho. Sem conta e sem instalar nada.',
+  label='Link do TikTok', ph='https://www.tiktok.com/@nome/video/…', paste='Colar', go='Buscar vídeo', rights='Salve apenas vídeos seus ou que você tem permissão para guardar.', saveall='Salvar todos',
+  ui=['Buscando o vídeo…', 'Aguardando', 'Vídeo', 'Vídeo, arquivo HD', 'Som', 'Foto', 'Salvando…', 'Salvo. Veja na pasta Downloads.', 'Abrir o arquivo', 'Tentar de novo', 'Só os primeiros 100 links foram usados.', 'Nenhum link do TikTok encontrado. Copie o link no TikTok e cole aqui.', 'Não foi possível encontrar este vídeo. Ele pode ser privado, ter sido excluído ou estar bloqueado na sua região.', 'Sem conexão com o serviço de download. Verifique a internet e tente de novo.', 'O serviço de download está ocupado. Espere um minuto e tente de novo.', 'Não foi possível salvar o arquivo aqui. Use o link "Abrir o arquivo".', 'O navegador não permitiu colar. Cole o link na caixa manualmente.'],
+  how='Como funciona', steps=['No TikTok, abra o vídeo, toque em Compartilhar e depois em Copiar link.', 'Cole o link aqui. Para vários vídeos, cole todos os links juntos.', 'Escolha Vídeo ou Som. O arquivo fica na pasta Downloads.'],
+  know_h='Bom saber', know=['Vídeos privados ou excluídos não podem ser salvos.', 'A qualidade é a que a fonte oferece. O tamanho aparece em cada botão.', 'Seu link e endereço IP vão para o TikWM, o serviço que encontra o arquivo, e o arquivo vem dos servidores do TikTok. Não temos servidor próprio e não guardamos nada.', 'O VidGrab é independente, não criado nem aprovado pelo TikTok.'],
+  faq_h='Perguntas', faq=[('É grátis?', 'Sim. Sem custo e sem conta.'), ('Onde está meu arquivo?', 'Na pasta Downloads do navegador. No iPhone, abra o app Arquivos e veja em Downloads.'), ('Posso compartilhar direto do TikTok?', 'No Android, abra esta página no Chrome e escolha Adicionar à tela inicial. O VidGrab aparece então no menu Compartilhar.')],
+  app_h='VidGrab para Android', app_p='Tem fila de downloads e salva direto na galeria.', app_b='Baixar no Google Play', privacy='Privacidade'),
+ 'es': dict(name='Español', tip='Usa VidGrab en español',
+  title='VidGrab Web: guarda videos públicos de TikTok en el navegador', desc='Pega un enlace público de TikTok y guarda el video, el sonido o las fotos. Gratis, sin cuenta y sin instalar nada. Hasta 100 enlaces a la vez.',
+  h1='Guarda un video público de TikTok', sub='Pega el enlace, elige video o sonido y el archivo va a tu dispositivo. Sin cuenta y sin instalar nada.',
+  label='Enlace de TikTok', ph='https://www.tiktok.com/@nombre/video/…', paste='Pegar', go='Buscar video', rights='Guarda solo tus videos o los que tengas permiso para conservar.', saveall='Guardar todos',
+  ui=['Buscando el video…', 'En espera', 'Video', 'Video, archivo HD', 'Sonido', 'Foto', 'Guardando…', 'Guardado. Míralo en la carpeta Descargas.', 'Abrir el archivo', 'Reintentar', 'Solo se usaron los primeros 100 enlaces.', 'No hay ningún enlace de TikTok. Copia el enlace en TikTok y pégalo aquí.', 'No se pudo encontrar este video. Puede ser privado, estar eliminado o bloqueado en tu región.', 'Sin conexión con el servicio de descarga. Revisa tu internet e inténtalo de nuevo.', 'El servicio de descarga está ocupado. Espera un minuto e inténtalo de nuevo.', 'No se pudo guardar el archivo aquí. Usa el enlace "Abrir el archivo".', 'El navegador no permitió pegar. Pega el enlace en el cuadro manualmente.'],
+  how='Cómo funciona', steps=['En TikTok, abre el video, toca Compartir y luego Copiar enlace.', 'Pega el enlace aquí. Para varios videos, pega todos los enlaces juntos.', 'Elige Video o Sonido. El archivo queda en la carpeta Descargas.'],
+  know_h='Conviene saber', know=['Los videos privados o eliminados no se pueden guardar.', 'La calidad es la que ofrece la fuente. El tamaño aparece en cada botón.', 'Tu enlace y tu dirección IP van a TikWM, el servicio que encuentra el archivo, y el archivo llega de los servidores de TikTok. No tenemos servidor propio y no guardamos nada.', 'VidGrab es independiente, no creado ni aprobado por TikTok.'],
+  faq_h='Preguntas', faq=[('¿Es gratis?', 'Sí. Sin costo y sin cuenta.'), ('¿Dónde está mi archivo?', 'En la carpeta Descargas del navegador. En iPhone, abre la app Archivos y mira en Descargas.'), ('¿Puedo compartir desde TikTok?', 'En Android, abre esta página en Chrome y elige Agregar a la pantalla principal. VidGrab aparecerá en el menú Compartir.')],
+  app_h='VidGrab para Android', app_p='Tiene cola de descargas y guarda directo en la galería.', app_b='Descargar en Google Play', privacy='Privacidad'),
+ 'ar': dict(name='العربية', tip='استخدم VidGrab بالعربية',
+  title='VidGrab Web: حفظ فيديوهات تيك توك العامة من المتصفح', desc='الصق رابطًا عامًا من تيك توك واحفظ الفيديو أو الصوت أو الصور. مجاني، دون حساب ودون تثبيت. حتى 100 رابط دفعة واحدة.',
+  h1='احفظ فيديو عامًا من تيك توك', sub='الصق الرابط، واختر الفيديو أو الصوت، وسيُحفظ الملف على جهازك. دون حساب ودون تثبيت.',
+  label='رابط تيك توك', ph='https://www.tiktok.com/@name/video/…', paste='لصق', go='ابحث عن الفيديو', rights='احفظ فقط فيديوهاتك أو ما لديك إذن بحفظه.', saveall='حفظ الكل',
+  ui=['جارٍ البحث عن الفيديو…', 'في الانتظار', 'فيديو', 'فيديو، ملف HD', 'صوت', 'صورة', 'جارٍ الحفظ…', 'تم الحفظ. ستجده في مجلد التنزيلات.', 'فتح الملف', 'حاول مجددًا', 'استُخدمت أول 100 رابط فقط.', 'لا يوجد رابط تيك توك. انسخ الرابط من تيك توك والصقه هنا.', 'تعذر العثور على هذا الفيديو. قد يكون خاصًا أو محذوفًا أو محجوبًا في منطقتك.', 'لا يوجد اتصال بخدمة التنزيل. تحقق من الإنترنت وحاول مجددًا.', 'خدمة التنزيل مشغولة. انتظر دقيقة وحاول مجددًا.', 'تعذر حفظ الملف هنا. استخدم رابط "فتح الملف".', 'لم يسمح المتصفح باللصق. الصق الرابط في المربع بنفسك.'],
+  how='طريقة العمل', steps=['في تيك توك، افتح الفيديو واضغط مشاركة ثم نسخ الرابط.', 'الصق الرابط هنا. لعدة فيديوهات، الصق كل الروابط معًا.', 'اختر الفيديو أو الصوت. يُحفظ الملف في مجلد التنزيلات.'],
+  know_h='معلومات مهمة', know=['لا يمكن حفظ الفيديوهات الخاصة أو المحذوفة.', 'الجودة هي ما يوفره المصدر، والحجم مكتوب على كل زر.', 'يُرسل رابطك وعنوان IP إلى TikWM، وهي الخدمة التي تعثر على الملف، ويأتي الملف من خوادم تيك توك. ليس لدينا خادم خاص ولا نحتفظ بأي شيء.', 'VidGrab مستقل، لم تصنعه تيك توك ولم تعتمده.'],
+  faq_h='أسئلة شائعة', faq=[('هل هو مجاني؟', 'نعم. دون رسوم ودون حساب.'), ('أين ملفي؟', 'في مجلد التنزيلات في المتصفح. على iPhone، افتح تطبيق الملفات وانظر في التنزيلات.'), ('هل يمكن المشاركة إليه من تيك توك؟', 'على أندرويد، افتح هذه الصفحة في Chrome واختر الإضافة إلى الشاشة الرئيسية. سيظهر VidGrab بعدها في قائمة المشاركة.')],
+  app_h='VidGrab لأندرويد', app_p='فيه قائمة انتظار ويحفظ مباشرة في معرض الصور.', app_b='احصل عليه من Google Play', privacy='الخصوصية'),
+ 'hi': dict(name='हिन्दी', tip='VidGrab को हिन्दी में इस्तेमाल करें',
+  title='VidGrab Web: ब्राउज़र में सार्वजनिक TikTok वीडियो सेव करें', desc='सार्वजनिक TikTok लिंक पेस्ट करें और वीडियो, आवाज़ या फ़ोटो सेव करें। मुफ़्त, बिना अकाउंट, बिना इंस्टॉल। एक साथ 100 लिंक तक।',
+  h1='सार्वजनिक TikTok वीडियो सेव करें', sub='लिंक पेस्ट करें, वीडियो या आवाज़ चुनें और फ़ाइल आपके डिवाइस में सेव हो जाएगी। न अकाउंट, न इंस्टॉल।',
+  label='TikTok लिंक', ph='https://www.tiktok.com/@name/video/…', paste='पेस्ट करें', go='वीडियो ढूँढें', rights='केवल अपने वीडियो या वे वीडियो सेव करें जिनकी आपके पास अनुमति है।', saveall='सभी सेव करें',
+  ui=['वीडियो ढूँढा जा रहा है…', 'इंतज़ार में', 'वीडियो', 'वीडियो, HD फ़ाइल', 'आवाज़', 'फ़ोटो', 'सेव हो रहा है…', 'सेव हो गया। Downloads फ़ोल्डर में देखें।', 'फ़ाइल खोलें', 'फिर कोशिश करें', 'केवल पहले 100 लिंक लिए गए।', 'कोई TikTok लिंक नहीं मिला। TikTok में लिंक कॉपी करके यहाँ पेस्ट करें।', 'यह वीडियो नहीं मिला। यह निजी, हटाया गया या आपके क्षेत्र में बंद हो सकता है।', 'डाउनलोड सेवा से संपर्क नहीं हुआ। इंटरनेट जाँचें और फिर कोशिश करें।', 'डाउनलोड सेवा व्यस्त है। एक मिनट रुककर फिर कोशिश करें।', 'फ़ाइल यहाँ सेव नहीं हो सकी। "फ़ाइल खोलें" लिंक का इस्तेमाल करें।', 'ब्राउज़र ने पेस्ट की अनुमति नहीं दी। लिंक खुद बॉक्स में पेस्ट करें।'],
+  how='यह कैसे काम करता है', steps=['TikTok में वीडियो खोलें, शेयर पर टैप करें, फिर लिंक कॉपी करें।', 'लिंक यहाँ पेस्ट करें। कई वीडियो के लिए सभी लिंक एक साथ पेस्ट करें।', 'वीडियो या आवाज़ चुनें। फ़ाइल Downloads फ़ोल्डर में सेव होती है।'],
+  know_h='ध्यान दें', know=['निजी और हटाए गए वीडियो सेव नहीं हो सकते।', 'क्वालिटी वही है जो स्रोत देता है। साइज़ हर बटन पर लिखा है।', 'आपका लिंक और IP पता TikWM को जाता है, जो फ़ाइल ढूँढता है, और फ़ाइल TikTok के सर्वर से आती है। हमारा अपना कोई सर्वर नहीं है और हम कुछ नहीं रखते।', 'VidGrab स्वतंत्र है, इसे TikTok ने न बनाया है और न मंज़ूरी दी है।'],
+  faq_h='सवाल', faq=[('क्या यह मुफ़्त है?', 'हाँ। न कोई शुल्क, न अकाउंट।'), ('मेरी फ़ाइल कहाँ है?', 'ब्राउज़र के Downloads फ़ोल्डर में। iPhone पर Files ऐप खोलें और Downloads देखें।'), ('क्या TikTok से सीधे शेयर कर सकते हैं?', 'Android पर यह पेज Chrome में खोलें और Add to Home screen चुनें। फिर VidGrab शेयर मेनू में दिखेगा।')],
+  app_h='Android के लिए VidGrab', app_p='इसमें कतार है और फ़ाइल सीधे गैलरी में सेव होती है।', app_b='Google Play से लें', privacy='गोपनीयता'),
+ 'fil': dict(name='Filipino', tip='Gamitin ang VidGrab sa Filipino',
+  title='VidGrab Web: i-save ang pampublikong TikTok video sa browser', desc='I-paste ang pampublikong TikTok link at i-save ang video, tunog, o mga larawan. Libre, walang account, walang ini-install. Hanggang 100 link nang sabay.',
+  h1='Mag-save ng pampublikong TikTok video', sub='I-paste ang link, piliin ang video o tunog, at mapupunta ang file sa device mo. Walang account at walang ini-install.',
+  label='TikTok link', ph='https://www.tiktok.com/@name/video/…', paste='I-paste', go='Hanapin ang video', rights='I-save lang ang sarili mong video o ang may pahintulot kang itago.', saveall='I-save lahat',
+  ui=['Hinahanap ang video…', 'Naghihintay', 'Video', 'Video, HD file', 'Tunog', 'Larawan', 'Sine-save…', 'Na-save na. Tingnan sa Downloads folder.', 'Buksan ang file', 'Subukan ulit', 'Unang 100 link lang ang ginamit.', 'Walang nakitang TikTok link. Kopyahin ang link sa TikTok at i-paste dito.', 'Hindi mahanap ang video. Baka pribado, binura, o naka-block sa lugar mo.', 'Walang koneksyon sa download service. Tingnan ang internet at subukan ulit.', 'Abala ang download service. Maghintay ng isang minuto at subukan ulit.', 'Hindi ma-save ang file dito. Gamitin ang link na "Buksan ang file".', 'Hindi pinayagan ng browser ang pag-paste. Ikaw mismo ang mag-paste ng link sa kahon.'],
+  how='Paano ito gumagana', steps=['Sa TikTok, buksan ang video, i-tap ang Share, tapos ang Copy link.', 'I-paste ang link dito. Para sa maraming video, i-paste nang sabay ang lahat ng link.', 'Piliin ang Video o Tunog. Mase-save ang file sa Downloads folder.'],
+  know_h='Dapat malaman', know=['Hindi mase-save ang mga pribado at binurang video.', 'Ang kalidad ay kung ano ang ibinibigay ng pinagmulan. Nasa bawat button ang laki ng file.', 'Pupunta ang link at IP address mo sa TikWM, ang serbisyong naghahanap ng file, at galing ang file sa mga server ng TikTok. Wala kaming sariling server at wala kaming itinatago.', 'Independiyente ang VidGrab, hindi gawa o aprubado ng TikTok.'],
+  faq_h='Mga tanong', faq=[('Libre ba ito?', 'Oo. Walang bayad at walang account.'), ('Nasaan ang file ko?', 'Sa Downloads folder ng browser. Sa iPhone, buksan ang Files app at tingnan ang Downloads.'), ('Puwede bang mag-share mula sa TikTok?', 'Sa Android, buksan ang pahinang ito sa Chrome at piliin ang Add to Home screen. Lalabas ang VidGrab sa Share menu.')],
+  app_h='VidGrab para sa Android', app_p='May pila at diretso sa gallery ang pag-save.', app_b='Kunin sa Google Play', privacy='Privacy'),
+}
+
+e = html.escape
+CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'"
+js = lambda d: json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
+folder = lambda c: '' if c == 'en' else c + '/'
+
+
+def head(lang, title, desc, url, root, extra=''):
+    return f'''<!doctype html>
+<html lang="{lang}"{' dir="rtl"' if lang == 'ar' else ''} data-root="{root}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{CSP}">
+<title>{e(title)}</title><meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{url}">{extra}
+<meta name="theme-color" content="#07151f"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="{root}icon-192.png"><link rel="apple-touch-icon" href="{root}icon-192.png"><link rel="manifest" href="{root}manifest.webmanifest">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VidGrab"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}icon-512.png">
+<link rel="stylesheet" href="{root}style.css?v={V}">'''
+
+
+def page(c):
+    t, root, url = L[c], './' if c == 'en' else '../', BASE + folder(c)
+    assert len(t['ui']) == len(KEYS), c
+    link = lambda k: root + folder(k)
+    alts = '\n' + ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{folder(k)}">' for k in L) + f'<link rel="alternate" hreflang="x-default" href="{BASE}">'
+    langs = ''.join(f'<span aria-current="page">{v["name"]}</span>' if k == c else f'<a href="{link(k)}" hreflang="{k}" lang="{k}" data-tip="{e(v["tip"])}">{v["name"]}</a>' for k, v in L.items())
+    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': 'VidGrab Web', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech'}},
+              {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in t['faq']]}]
+    app_page = SITE + ('detail/vidgrab.html' if c == 'en' else f'vidgrab/{c}.html')
+    return head(c, t['title'], t['desc'], url, root, alts) + f'''
+<script type="application/ld+json">{js(schema)}</script>
+</head><body>
+<header><div class="wrap"><a class="brand" href="{link(c)}"><img src="{root}icon-192.png" alt="" width="38" height="38">VidGrab</a><a class="get" href="{app_page}">{e(t['app_h'])}</a></div></header>
+<main class="wrap">
+<div class="tip" id="tip" hidden></div>
+<div class="hero"><h1>{e(t['h1'])}</h1><p class="sub">{e(t['sub'])}</p>
+<form id="form"><label for="links">{e(t['label'])}</label>
+<textarea id="links" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" placeholder="{e(t['ph'])}"></textarea>
+<div class="go"><button id="paste" type="button">{e(t['paste'])}</button><button id="go">{e(t['go'])}</button></div>
+<p class="rights">{e(t['rights'])}</p></form>
+<noscript><p>JavaScript is needed to use this page.</p></noscript>
+<div class="bar"><p id="status" role="status"></p><button id="saveall" type="button" hidden>{e(t['saveall'])}</button></div>
+<ul id="results"></ul></div>
+<section><h2>{e(t['how'])}</h2><ol class="steps">{''.join(f'<li>{e(x)}</li>' for x in t['steps'])}</ol></section>
+<section><h2>{e(t['know_h'])}</h2><ul class="know">{''.join(f'<li>{e(x)}</li>' for x in t['know'])}</ul></section>
+<section><h2>{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in t['faq'])}</section>
+<section class="app"><img src="{root}icon-192.png" alt="" width="72" height="72"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a href="{APP_PLAY}">{e(t['app_b'])}</a></div></section>
+</main>
+<footer><div class="wrap"><nav class="langs" aria-label="Language">{langs}</nav>
+<a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a></div></footer>
+<script type="application/json" id="i18n">{js(dict(zip(KEYS, t['ui'])))}</script>
+<script src="{root}app.js?v={V}"></script>
+</body></html>
+'''
+
+
+PRIVACY = f'''
+<header><div class="wrap"><a class="brand" href="./"><img src="icon-192.png" alt="" width="38" height="38">VidGrab</a></div></header>
+<main class="wrap doc"><h1>Privacy and copyright</h1>
+<p>Effective 28 December 2026. This page is about VidGrab Web. The Android app has <a href="{SITE}privacy/vidgrab.html">its own policy</a>.</p>
+<h2>What happens to your link</h2>
+<p>VidGrab Web runs in your browser. We have no server, no account system, no ads and no analytics on this page, and we do not receive or keep your links or files.</p>
+<ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page and receives your IP address, as any web host does.</li></ul>
+<p>These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
+<h2>Copyright</h2>
+<p>Videos belong to the people who made them. Save only your own videos or ones you have permission to keep, and follow TikTok’s terms and your local law. VidGrab does not host, copy or list any video, and it does not open private videos.</p>
+<p>If you hold rights in a work and have a concern about this page, write to <a href="mailto:{MAIL}">{MAIL}</a>.</p>
+<p>VidGrab is not made, approved or sponsored by TikTok or TikWM.</p></main>
+<footer><div class="wrap"><a href="./">VidGrab</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a></div></footer>
+</body></html>
+'''
+
+
+def write(p, s):
+    (ROOT / p).parent.mkdir(exist_ok=True)
+    (ROOT / p).write_text(s, encoding='utf-8', newline='\n')
+
+
+if __name__ == '__main__':
+    for c in L:
+        write(folder(c) + 'index.html', page(c))
+    write('privacy.html', head('en', 'Privacy and copyright – VidGrab Web', 'What VidGrab Web sends, to whom, and how to raise a copyright concern.', BASE + 'privacy.html', './') + '\n</head><body>' + PRIVACY)
+    urls = [BASE + folder(c) for c in L] + [BASE + 'privacy.html']
+    write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{DATE}</lastmod></url>\n' for u in urls) + '</urlset>\n')
+    write('manifest.webmanifest', json.dumps({'name': 'VidGrab Web', 'short_name': 'VidGrab', 'description': L['en']['desc'], 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#07151f', 'theme_color': '#07151f', 'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}], 'share_target': {'action': './', 'method': 'GET', 'params': {'title': 'title', 'text': 'text', 'url': 'url'}}}, indent=1))
+    write('.nojekyll', '')
+    print('built', len(L), 'languages')
