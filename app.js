@@ -464,7 +464,7 @@ function callOut(link, d, score) {
   document.querySelector('.dare')?.remove();
   const p = el('p', 'dare vs'), who = el('bdi', '', d.author?.unique_id ? '@' + d.author.unique_id : 'TikTok');
   p.append(who, ` ${score} ⚔ ?`);
-  form.before(p);
+  form.prepend(p);
   box.value = '';
   grow();
   p.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
@@ -478,7 +478,7 @@ async function paintDuel(two) {
   g.fillStyle = '#ff8562'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#8a7bff'; g.beginPath(); g.moveTo(W * .62, 0); g.lineTo(W, 0); g.lineTo(W, H); g.lineTo(W * .38, H); g.fill();
   g.textAlign = 'center'; g.fillStyle = '#14121f';
-  fitText(g, T.score, 960, 84, 800); g.fillText(T.score, mid, 130);
+  fitText(g, T.score, 960, 72, 800); g.fillText(T.score, mid, 92);
   two.forEach((x, i) => {
     const wins = best && (best > 0) === !i, w = 440, h = 590, left = i ? 580 : 60, top = 230, middle = left + w / 2;
     g.save();
@@ -531,7 +531,7 @@ function dare() {
   if (!n) return;
   friend = n;
   document.querySelector('.dare')?.remove();
-  form.before(el('p', 'dare', T.friend.replace('{n}', n)));
+  form.prepend(el('p', 'dare', T.friend.replace('{n}', n)));
 }
 
 // ---------- ringtone ----------
