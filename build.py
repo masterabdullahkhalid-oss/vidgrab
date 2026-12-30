@@ -14,6 +14,7 @@ from guides2 import GUIDES2, READS2
 from more import NEW, ORDER, P, X
 from score import S
 from story import STORY
+from words import WORDS
 from langs4 import BY5, NEW5, PHOTOS5, VS5
 from langs import BY2, NEW2, PHOTOS2, SEARCHED
 from langs2 import BY3, NEW3, PHOTOS3
@@ -25,7 +26,7 @@ BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
 APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&referrer=utm_source%3Dvidgrab_web%26utm_medium%3D'
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
 MAIL = 'masterabdullahkhalid@gmail.com'
-V = 12
+V = 13
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -43,6 +44,7 @@ DATE = '2026-12-29'
 KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste cover all photos'.split()
 KEYS2 = 'copy copied cut from to listen savecut recent clear phone scan theme'.split()
 KEYS3 = 'score sharescore savepic rate beat friend views likes comments shares levels vs nostory'.split()
+KEYS4 = 'words wload wlisten wnone wsrt wtxt'.split()
 # Shown on iPhone and iPad after a save: opens the share sheet, where Save Video puts the file in Photos.
 PHOTOS = {'en': 'Save to Photos', 'id': 'Simpan ke Foto', 'ms': 'Simpan ke Foto', 'pt': 'Salvar em Fotos', 'es': 'Guardar en Fotos', 'fr': 'Enregistrer dans Photos', 'de': 'In Fotos sichern', 'tr': 'Fotoğraflar’a kaydet',
           'ar': 'حفظ في الصور', 'hi': 'फ़ोटो में सेव करें', 'bn': 'ফটোতে সেভ করুন', 'ur': 'تصاویر میں محفوظ کریں', 'fil': 'I-save sa Photos', 'th': 'บันทึกไปยังรูปภาพ', 'vi': 'Lưu vào Ảnh', 'ur-Latn': 'Photos mein save karein'}
@@ -144,7 +146,7 @@ THEME_JS = ("(function(d){try{var t=localStorage.vgTheme;if(t)d.dataset.theme=t}
             "document.addEventListener('click',function(e){if(!e.target.closest('#theme'))return;"
             "var k=d.dataset.theme=='dark';d.dataset.theme=k?'light':'dark';"
             "try{localStorage.vgTheme=d.dataset.theme}catch(e){}})})(document.documentElement)")
-CSP = "default-src 'none'; script-src 'self' https://gc.zgo.at 'sha256-" + base64.b64encode(hashlib.sha256(THEME_JS.encode()).digest()).decode() + "'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src https: blob:; connect-src https:; manifest-src 'self'; worker-src 'self'; frame-src https://www.tiktok.com; base-uri 'none'; form-action 'self'"
+CSP = "default-src 'none'; script-src 'self' https://gc.zgo.at https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-" + base64.b64encode(hashlib.sha256(THEME_JS.encode()).digest()).decode() + "'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src https: blob:; connect-src https:; manifest-src 'self'; worker-src 'self' blob:; frame-src https://www.tiktok.com; base-uri 'none'; form-action 'self'"
 CSS = re.sub(r'\s*([{};,>])\s*', r'\1', re.sub(r'/\*.*?\*/|\n', '', (ROOT / 'style.css').read_text('utf-8'))).replace(';}', '}')
 AD_CSS = '.ad{margin:56px auto 0;max-width:336px;min-height:300px;text-align:center}.ad small{display:block;margin-bottom:6px;font-size:12px;color:var(--muted);opacity:.75}.ad ins{display:block;height:280px}.ad:has(ins[data-ad-status=unfilled]),ins.adsbygoogle[data-ad-status=unfilled]{display:none!important}'
 js = lambda d: json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
@@ -261,7 +263,7 @@ def page(c, end=''):
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a></div></footer>
 <template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
-<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]])))}</script>
+<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c])))}</script>
 <script src="{root}app.js?v={V}"></script>
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>

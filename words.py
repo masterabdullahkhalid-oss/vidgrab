@@ -1,0 +1,33 @@
+# Texts of the "what is said in the video" tool, in KEYS4 order:
+# button, first-time download note, while listening, nothing heard, subtitle file, text file
+WORDS = {
+    'en': ['What is said', 'Getting the speech reader ready. This happens once and downloads about 40 MB.', 'Listening to the video…', 'No speech was heard in this video.', 'Subtitles (.srt)', 'Text (.txt)'],
+    'id': ['Teks ucapan', 'Menyiapkan pembaca suara. Ini hanya sekali dan mengunduh sekitar 40 MB.', 'Mendengarkan video…', 'Tidak ada ucapan di video ini.', 'Subtitle (.srt)', 'Teks (.txt)'],
+    'ms': ['Teks ucapan', 'Menyediakan pembaca suara. Ini sekali sahaja dan memuat turun kira-kira 40 MB.', 'Mendengar video…', 'Tiada ucapan dalam video ini.', 'Sari kata (.srt)', 'Teks (.txt)'],
+    'pt': ['O que é dito', 'Preparando o leitor de fala. Isso acontece uma vez e baixa cerca de 40 MB.', 'Ouvindo o vídeo…', 'Nenhuma fala foi ouvida neste vídeo.', 'Legendas (.srt)', 'Texto (.txt)'],
+    'es': ['Lo que se dice', 'Preparando el lector de voz. Solo ocurre una vez y descarga unos 40 MB.', 'Escuchando el video…', 'No se oye ninguna voz en este video.', 'Subtítulos (.srt)', 'Texto (.txt)'],
+    'fr': ['Ce qui est dit', 'Préparation du lecteur vocal. Une seule fois, environ 40 Mo à télécharger.', 'Écoute de la vidéo…', 'Aucune parole entendue dans cette vidéo.', 'Sous-titres (.srt)', 'Texte (.txt)'],
+    'de': ['Was gesagt wird', 'Spracherkennung wird vorbereitet. Das passiert nur einmal und lädt etwa 40 MB.', 'Video wird angehört…', 'In diesem Video wird nichts gesagt.', 'Untertitel (.srt)', 'Text (.txt)'],
+    'tr': ['Söylenenler', 'Konuşma okuyucu hazırlanıyor. Bu bir kez olur ve yaklaşık 40 MB indirir.', 'Video dinleniyor…', 'Bu videoda konuşma duyulmadı.', 'Altyazı (.srt)', 'Metin (.txt)'],
+    'ar': ['ما يُقال', 'جارٍ تجهيز قارئ الكلام. يحدث هذا مرة واحدة ويُنزّل نحو 40 ميغابايت.', 'جارٍ الاستماع إلى الفيديو…', 'لم يُسمع أي كلام في هذا الفيديو.', 'ترجمة (.srt)', 'نص (.txt)'],
+    'hi': ['क्या कहा गया', 'आवाज़ पढ़ने वाला तैयार हो रहा है। यह एक बार होता है और लगभग 40 MB डाउनलोड करता है।', 'वीडियो सुना जा रहा है…', 'इस वीडियो में कोई बोली नहीं सुनी गई।', 'सबटाइटल (.srt)', 'टेक्स्ट (.txt)'],
+    'bn': ['কী বলা হয়েছে', 'কথা পড়ার টুল তৈরি হচ্ছে। এটি একবারই হয় এবং প্রায় 40 MB ডাউনলোড করে।', 'ভিডিও শোনা হচ্ছে…', 'এই ভিডিওতে কোনো কথা শোনা যায়নি।', 'সাবটাইটেল (.srt)', 'লেখা (.txt)'],
+    'ur': ['کیا کہا گیا', 'آواز پڑھنے والا تیار ہو رہا ہے۔ یہ ایک ہی بار ہوتا ہے اور تقریباً 40 MB ڈاؤن لوڈ کرتا ہے۔', 'ویڈیو سنی جا رہی ہے…', 'اس ویڈیو میں کوئی بات سنائی نہیں دی۔', 'سب ٹائٹل (.srt)', 'متن (.txt)'],
+    'fil': ['Ano ang sinabi', 'Inihahanda ang pambasa ng boses. Isang beses lang ito at nagda-download ng mga 40 MB.', 'Pinakikinggan ang video…', 'Walang narinig na salita sa video na ito.', 'Subtitle (.srt)', 'Teksto (.txt)'],
+    'th': ['สิ่งที่พูด', 'กำลังเตรียมตัวอ่านเสียง ทำครั้งเดียวและดาวน์โหลดประมาณ 40 MB', 'กำลังฟังวิดีโอ…', 'ไม่ได้ยินเสียงพูดในวิดีโอนี้', 'คำบรรยาย (.srt)', 'ข้อความ (.txt)'],
+    'vi': ['Lời nói', 'Đang chuẩn bị bộ đọc giọng nói. Chỉ một lần và tải khoảng 40 MB.', 'Đang nghe video…', 'Không nghe thấy lời nói nào trong video này.', 'Phụ đề (.srt)', 'Văn bản (.txt)'],
+    'ur-Latn': ['Kya kaha gaya', 'Awaz parhne wala tayyar ho raha hai. Yeh ek hi baar hota hai aur taqreeban 40 MB download karta hai.', 'Video suni ja rahi hai…', 'Is video mein koi baat sunai nahi di.', 'Subtitle (.srt)', 'Text (.txt)'],
+    'ru': ['Что говорят', 'Готовим распознавание речи. Это один раз, загрузка около 40 МБ.', 'Слушаем видео…', 'В этом видео не слышно речи.', 'Субтитры (.srt)', 'Текст (.txt)'],
+    'ja': ['話している内容', '音声の読み取りを準備中です。初回のみ、約40MBをダウンロードします。', '動画を聞いています…', 'この動画では話し声が聞こえませんでした。', '字幕（.srt）', 'テキスト（.txt）'],
+    'it': ['Cosa si dice', 'Preparo il lettore vocale. Succede una sola volta e scarica circa 40 MB.', 'Ascolto il video…', 'In questo video non si sente parlare.', 'Sottotitoli (.srt)', 'Testo (.txt)'],
+    'uk': ['Що кажуть', 'Готуємо розпізнавання мовлення. Це один раз, завантаження близько 40 МБ.', 'Слухаємо відео…', 'У цьому відео не чути мовлення.', 'Субтитри (.srt)', 'Текст (.txt)'],
+    'pl': ['Co jest mówione', 'Przygotowuję rozpoznawanie mowy. Dzieje się to raz i pobiera około 40 MB.', 'Słucham filmu…', 'W tym filmie nie słychać mowy.', 'Napisy (.srt)', 'Tekst (.txt)'],
+    'ko': ['말한 내용', '음성 인식을 준비하고 있어요. 처음 한 번만 약 40MB를 내려받아요.', '영상을 듣는 중…', '이 영상에서는 말소리가 들리지 않아요.', '자막 (.srt)', '텍스트 (.txt)'],
+    'zh-Hant': ['說了什麼', '正在準備語音辨識，只需一次，約下載 40 MB。', '正在聆聽影片…', '這部影片中沒有聽到說話聲。', '字幕（.srt）', '文字（.txt）'],
+    'ro': ['Ce se spune', 'Pregătesc cititorul de voce. Se întâmplă o singură dată și descarcă aproximativ 40 MB.', 'Ascult videoclipul…', 'Nu se aude vorbire în acest videoclip.', 'Subtitrare (.srt)', 'Text (.txt)'],
+    'hu': ['Ami elhangzik', 'A beszédfelismerő előkészítése. Csak egyszer történik meg, kb. 40 MB letöltés.', 'A videó meghallgatása…', 'Ebben a videóban nem hallható beszéd.', 'Felirat (.srt)', 'Szöveg (.txt)'],
+    'el': ['Τι λέγεται', 'Προετοιμασία αναγνώρισης ομιλίας. Γίνεται μία φορά και κατεβάζει περίπου 40 MB.', 'Ακρόαση του βίντεο…', 'Δεν ακούγεται ομιλία σε αυτό το βίντεο.', 'Υπότιτλοι (.srt)', 'Κείμενο (.txt)'],
+    'cs': ['Co zaznělo', 'Připravuji rozpoznávání řeči. Stane se to jen jednou a stáhne asi 40 MB.', 'Poslouchám video…', 'V tomto videu nezazněla žádná řeč.', 'Titulky (.srt)', 'Text (.txt)'],
+    'nl': ['Wat er gezegd wordt', 'Spraakherkenning wordt klaargezet. Dit gebeurt één keer en downloadt ongeveer 40 MB.', 'Video wordt beluisterd…', 'In deze video wordt niets gezegd.', 'Ondertitels (.srt)', 'Tekst (.txt)'],
+}
+assert all(len(v) == 6 for v in WORDS.values())
