@@ -12,6 +12,7 @@ from guides import GUIDES
 from versus import VS
 from guides2 import GUIDES2, READS2
 from guides3 import GUIDES3
+from newtools import NEW as TOOLS_NEW
 from more import NEW, ORDER, P, X
 from score import S
 from story import STORY
@@ -30,7 +31,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 21
+V = 22
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -226,7 +227,7 @@ def page(c, end=''):
     link = lambda k: root + folder(k) + end
     alts = '\n' + ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{folder(k)}{end}">' for k in L) + f'<link rel="alternate" hreflang="x-default" href="{BASE}{end}">'
     langs = ''.join(f'<span aria-current="page">{v["name"]}</span>' if k == c else f'<a href="{link(k)}" hreflang="{k}" lang="{k}" data-tip="{e(v["tip"])}">{v["name"]}</a>' for k, v in L.items())
-    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': h1 + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'browserRequirements': 'JavaScript', 'featureList': [a for a, _ in t['why']], 'image': f'{BASE}icon-512.png', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE, 'sameAs': list(SOCIAL.values())}},
+    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': h1 + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'browserRequirements': 'JavaScript', 'featureList': [a for a, _ in t['why']] + [x.split(':')[0].split('：')[0] for x in TOOLS_NEW[c][1:]], 'image': f'{BASE}icon-512.png', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE, 'sameAs': list(SOCIAL.values())}},
               {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]
     if end:
         schema.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]})
@@ -256,7 +257,7 @@ def page(c, end=''):
 <ul class="chips">{''.join(f'<li>{icon("check")}{e(x)}</li>' for x in t['chips'])}</ul>
 <div class="tools"><button id="add" type="button" hidden>{e(t['add'])}</button><button id="share" type="button">{e(t['share'])}</button></div>
 <section><h2>{e(t['how'])}</h2><ol class="steps">{''.join(f'<li><span>{e(x)}</span></li>' for x in t['steps'])}</ol></section>
-{dareme}<section><h2>{e(t['why_h'])}</h2><ul class="why6">{why}</ul></section>
+{news(c, root) if end == '' else ''}{dareme}<section><h2>{e(t['why_h'])}</h2><ul class="why6">{why}</ul></section>
 {AD if end != 'viral-score/' else ''}<section><h2>{e(t['dev_h'])}</h2><div class="devices">{''.join(f'<div><h3>{e(a)}</h3><p>{e(b)}</p></div>' for a, b in t['dev'])}</div></section>
 <section class="faq"><h2>{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}</section>
 <section><h2>{e(t['know_h'])}</h2><ul class="know">{''.join(f'<li>{e(x)}</li>' for x in t['know'])}</ul></section>
@@ -276,6 +277,17 @@ def page(c, end=''):
 
 READS = {'en': 'Helpful guides', 'ur-Latn': 'Tafseeli tareeqa', 'hi': 'काम की गाइड'} | READS2
 
+
+# guide slug per language for the new tools, in the order of NEW: text, translate, WhatsApp, ZIP, GIF
+NEW_GUIDES = {'en': ['tiktok-video-to-text', 'translate-tiktok-caption', 'tiktok-video-for-whatsapp-status', '', 'tiktok-video-to-gif-sticker'],
+              'es': ['tiktok-video-a-texto'], 'pt': ['', '', 'video-tiktok-para-estado-whatsapp'], 'id': ['video-tiktok-ke-teks'],
+              'hi': ['tiktok-video-ka-text-kaise-nikale'], 'ur-Latn': ['', '', 'tiktok-video-whatsapp-status-mein']}
+def news(c, root):
+    h, *items = TOOLS_NEW[c]
+    links = NEW_GUIDES.get(c, [])
+    li = ''.join(f'<li><b>{e(x.split(":", 1)[0].split("：", 1)[0])}</b>{e(x[len(x.split(":", 1)[0].split("：", 1)[0]):])}'
+                 + (f' <a href="{root}guide/{links[i]}/" aria-label="{e(x.split(":", 1)[0])}">{"&larr;" if c in RTL else "&rarr;"}</a>' if i < len(links) and links[i] else '') + '</li>' for i, x in enumerate(items))
+    return f'<section class="news"><h2>{e(h)}</h2><ul class="know">{li}</ul></section>\n'
 
 def guide(g):
     slug, c, title, desc, h1, lead, secs, button, tool = g

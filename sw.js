@@ -13,7 +13,15 @@ self.addEventListener('fetch', e => {
     if (new URL(r.url).searchParams.has('v')) { const hit = await caches.match(r); if (hit) return hit; }
     try {
       const res = await fetch(r);
-      if (res.ok && res.status === 200) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(r, copy))); }
+      if (res.ok && res.status === 200) {
+        const copy = res.clone();
+        // A file with a new version replaces its older copies, so the cache does not keep growing.
+        e.waitUntil(caches.open(CACHE).then(async c => {
+          const path = new URL(r.url).pathname;
+          for (const old of await c.keys()) if (old.url !== r.url && new URL(old.url).pathname === path) await c.delete(old);
+          await c.put(r, copy);
+        }));
+      }
       return res;
     } catch (err) {
       const hit = await caches.match(r, { ignoreSearch: true });
