@@ -166,3 +166,79 @@ async function words(card, name, urls, again, b) {
   if (window.VideoEncoder && window.VideoFrame) row.append(filmWithWords(blob, chunks, long, name));
   box.append(said, row);
 }
+
+// ---------- the caption and the spoken words in another language ----------
+// Chrome and Edge can translate on the device itself (the Translator API): nothing leaves the phone.
+// Where the browser cannot, the visitor may open the text in Google Translate themselves.
+const TONGUES = ['en', 'ur', 'hi', 'ar', 'bn', 'id', 'ms', 'pt', 'es', 'fr', 'de', 'tr', 'fil', 'th', 'vi', 'ru', 'ja', 'it', 'uk', 'pl', 'ko', 'zh-Hant', 'ro', 'hu', 'el', 'cs', 'nl'];
+// Some browsers have these tools but never answer: wait only so long, then take the other way.
+const within = (job, ms) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
+const own = () => { const l = document.documentElement.lang; return l === 'ur-Latn' ? 'ur' : TONGUES.includes(l) ? l : 'en'; };
+async function sourceOf(text) {
+  if (!('LanguageDetector' in self)) return null;
+  try {
+    const d = await within(LanguageDetector.create(), 10000), [best] = await within(d.detect(text), 10000);
+    d.destroy?.();
+    return best && best.confidence > .4 && best.detectedLanguage !== 'und' ? best.detectedLanguage : null;
+  } catch { return null; }
+}
+async function translateOnPhone(text, from, to, note) {
+  if (!('Translator' in self) || !from) return null;
+  if (from.split('-')[0] === to.split('-')[0]) return text;
+  try {
+    const pair = { sourceLanguage: from, targetLanguage: to };
+    const ready = await within(Translator.availability(pair), 10000);
+    if (ready === 'unavailable') return null;
+    const t = await within(Translator.create({ ...pair, monitor: m => m.addEventListener('downloadprogress', e => note(Math.round(e.loaded * 100))) }), ready === 'available' ? 15000 : 120000);
+    const out = await within(t.translate(text), 30000);
+    t.destroy?.();
+    return out;
+  } catch { return null; }
+}
+async function translate(card, caption, b) {
+  const main = card.querySelector('.main'), open = card.querySelector('.tr');
+  if (open) { open.remove(); b.setAttribute('aria-expanded', 'false'); return; }
+  const box = el('div', 'panel tr'), pick = el('select'), names = new Intl.DisplayNames([document.documentElement.lang === 'ur-Latn' ? 'en' : document.documentElement.lang], { type: 'language' });
+  const head = el('label', 'slide');
+  head.append(el('span', '', T.wtrto), pick);
+  head.style.gridTemplateColumns = 'auto minmax(0,1fr)';
+  for (const c of TONGUES) { const o = el('option', '', (() => { try { return names.of(c); } catch { return c; } })()); o.value = c; pick.append(o); }
+  pick.value = own();
+  const out = el('div');
+  box.append(head, out);
+  main.querySelector('.extra').after(box);
+  b.setAttribute('aria-expanded', 'true');
+  let turn = 0;
+  const run = async () => {
+    const mine = ++turn;
+    out.replaceChildren();
+    const said = card.querySelector('.words .said')?.textContent || '';
+    const parts = [caption, said].filter(Boolean), to = pick.value;
+    for (const text of parts) {
+      const state = el('p', 'user', T.wtrget);
+      state.setAttribute('role', 'status');
+      out.append(state);
+      const from = await sourceOf(text), done = await translateOnPhone(text, from, to, p => { state.textContent = `${T.wtrget} ${p}%`; });
+      if (mine !== turn) return;
+      if (done != null) {
+        const p = el('p', 'said', done);
+        p.dir = 'auto'; p.lang = to;
+        const copy = el('button', 'save', T.copy);
+        copy.type = 'button';
+        copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(done); copy.textContent = T.copied + ' ✓'; } catch { say(T.err_paste, true); } });
+        const row = el('div', 'saves');
+        row.append(copy);
+        state.replaceWith(p, row);
+      } else {
+        const a = el('a', 'save', T.wtrweb);
+        a.href = 'https://translate.google.com/?sl=auto&tl=' + (to === 'zh-Hant' ? 'zh-TW' : to) + '&op=translate&text=' + encodeURIComponent(text.slice(0, 4500));
+        a.target = '_blank'; a.rel = 'noopener noreferrer';
+        const row = el('div', 'saves');
+        row.append(a);
+        state.replaceWith(el('p', 'said', text), row);
+      }
+    }
+  };
+  pick.addEventListener('change', run);
+  run();
+}

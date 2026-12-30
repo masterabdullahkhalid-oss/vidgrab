@@ -56,7 +56,7 @@ function el(tag, cls, text) {
 
 const ICONS = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', score: 'M12 3c1 4 6 5.5 6 11a6 6 0 0 1-12 0c0-2.5 1.5-4 2.5-5.5.5 1.5 1 2 2 2.500C10 8 10.500 5.500 12 3z', ring: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', phone: 'M7 3h10v18H7zM11 18h2',
-  text: 'M4 6h16M4 11h16M4 16h10M17 15l2 2 3-4', play: 'M7 4.5v15l12-7.5z', heart: 'M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z'
+  text: 'M4 6h16M4 11h16M4 16h10M17 15l2 2 3-4', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.5 5.6 3.5 9s-1 6.4-3.5 9c-2.5-2.6-3.5-5.6-3.5-9s1-6.4 3.5-9z', play: 'M7 4.5v15l12-7.5z', heart: 'M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z'
 };
 function icon(name, cls) {
   const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
@@ -345,6 +345,10 @@ function fill(card, d, link) {
   if (at.video.length && !photos.length && window.OfflineAudioContext) extra.append(mini('text', T.words, async b => {
     try { await helper('words.js'); } catch { say(T.err_net, true); return; }
     words(card, name, at.video, again('video'), b);
+  }));
+  if (d.title) extra.append(mini('globe', T.wtr, async b => {
+    try { await helper('words.js'); } catch { say(T.err_net, true); return; }
+    translate(card, d.title, b);
   }));
   if (d.title) extra.append(mini('copy', T.copy, async b => {
     try { await navigator.clipboard.writeText(d.title); b.lastChild.textContent = T.copied + ' ✓'; setTimeout(() => { b.lastChild.textContent = T.copy; }, 2000); }
