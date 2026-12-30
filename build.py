@@ -25,7 +25,7 @@ BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
 APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&referrer=utm_source%3Dvidgrab_web%26utm_medium%3D'
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
 MAIL = 'masterabdullahkhalid@gmail.com'
-V = 11
+V = 12
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -144,7 +144,7 @@ THEME_JS = ("(function(d){try{var t=localStorage.vgTheme;if(t)d.dataset.theme=t}
             "document.addEventListener('click',function(e){if(!e.target.closest('#theme'))return;"
             "var k=d.dataset.theme=='dark';d.dataset.theme=k?'light':'dark';"
             "try{localStorage.vgTheme=d.dataset.theme}catch(e){}})})(document.documentElement)")
-CSP = "default-src 'none'; script-src 'self' 'sha256-" + base64.b64encode(hashlib.sha256(THEME_JS.encode()).digest()).decode() + "'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src https: blob:; connect-src https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'"
+CSP = "default-src 'none'; script-src 'self' https://gc.zgo.at 'sha256-" + base64.b64encode(hashlib.sha256(THEME_JS.encode()).digest()).decode() + "'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src https: blob:; connect-src https:; manifest-src 'self'; worker-src 'self'; frame-src https://www.tiktok.com; base-uri 'none'; form-action 'self'"
 CSS = re.sub(r'\s*([{};,>])\s*', r'\1', re.sub(r'/\*.*?\*/|\n', '', (ROOT / 'style.css').read_text('utf-8'))).replace(';}', '}')
 AD_CSS = '.ad{margin:56px auto 0;max-width:336px;min-height:300px;text-align:center}.ad small{display:block;margin-bottom:6px;font-size:12px;color:var(--muted);opacity:.75}.ad ins{display:block;height:280px}.ad:has(ins[data-ad-status=unfilled]),ins.adsbygoogle[data-ad-status=unfilled]{display:none!important}'
 js = lambda d: json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
@@ -263,6 +263,7 @@ def page(c, end=''):
 <template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
 <script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]])))}</script>
 <script src="{root}app.js?v={V}"></script>
+<script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
 '''
 
@@ -288,6 +289,7 @@ def guide(g):
 <h2>{READS[c]}</h2><ul class="reads">{more}</ul>
 <section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section></main>
 <footer><div class="wrap"><a href="{home}">VidGrab</a> &middot; <a href="{root}privacy.html">{e(L[c]['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a></div></footer>
+<script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
 '''
 
@@ -319,6 +321,7 @@ TERMS = f'''
 <h2>Changes and questions</h2>
 <p>If these terms change, the date above changes too. See also <a href="privacy.html">Privacy and copyright</a>. Questions: <a href="mailto:{MAIL}">{MAIL}</a>.</p></main>
 {FOOT}
+<script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
 '''
 
@@ -336,6 +339,7 @@ ABOUT = f'''
 <p>Write to <a href="mailto:{MAIL}">{MAIL}</a> about a fault, an idea, a better translation or a copyright concern. For a fault, please name your phone or computer and your browser, and add the link you used.</p>
 <section class="maker"><img src="./maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>Made by</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section></main>
 {FOOT}
+<script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
 '''
 
@@ -354,6 +358,7 @@ PRIVACY = f'''
 <p>If you hold rights in a work and have a concern about this page, write to <a href="mailto:{MAIL}">{MAIL}</a>.</p>
 <p>VidGrab is not made, approved or sponsored by TikTok or TikWM.</p></main>
 {FOOT}
+<script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
 '''
 

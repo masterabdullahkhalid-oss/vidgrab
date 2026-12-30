@@ -1,6 +1,8 @@
 'use strict';
 // VidGrab Web. Runs fully in the visitor's browser: the link goes to TikWM, the file comes from TikTok's file servers.
-const API = 'https://www.tikwm.com/api/';
+// Two addresses of the same service: when one does not answer, the other often does.
+const APIS = ['https://www.tikwm.com/api/', 'https://tikwm.com/api/'];
+let api = 0;
 const TIKWM = 'https://www.tikwm.com';
 const MAX_LINKS = 100;
 const GAP_MS = 1200; // TikWM allows about one request a second
@@ -111,10 +113,12 @@ async function ask(query) {
     lastCall = Date.now();
     let body;
     try {
-      const res = await fetch(API + query, { signal: AbortSignal.timeout(30000), referrerPolicy: 'no-referrer' });
-      if (res.status === 429 || res.status >= 500) { if (attempt < 2) { await wait(1500); continue; } throw new Error('busy'); }
+      const res = await fetch(APIS[api] + query, { signal: AbortSignal.timeout(attempt ? 20000 : 30000), referrerPolicy: 'no-referrer' });
+      if (res.status === 429 || res.status >= 500) throw new Error('busy');
       body = await res.json();
     } catch (e) {
+      // Try the other address before giving up.
+      if (attempt < 2) { api = (api + 1) % APIS.length; await wait(800); continue; }
       throw new Error(e.message === 'busy' ? 'busy' : 'net');
     }
     if (body.code === 0 && body.data) return body.data;
@@ -762,8 +766,31 @@ async function load(card, link) {
     again.addEventListener('click', () => load(card, link).then(refresh));
     main.append(el('p', 'why', MODE === 'story' && e.message === 'fail' ? T.nostory : T[ERR[e.message] || 'err_fail']), el('p', 'link2', link), again);
     card.replaceChildren(main);
+    if (MODE !== 'story') watchHere(card, link);
     return false;
   }
+}
+
+// When the file cannot be found, TikTok's own player still lets the visitor watch the video here.
+async function watchHere(card, link) {
+  try {
+    const res = await fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(link), { signal: AbortSignal.timeout(10000), referrerPolicy: 'no-referrer' });
+    if (!res.ok) return;
+    const o = await res.json(), id = (o.html || '').match(/player\/v1\/(\d+)/)?.[1] || (o.html || '').match(/data-video-id="(\d+)"/)?.[1];
+    if (!id || !card.classList.contains('failed') || !card.isConnected) return;
+    const box = el('div', 'tt');
+    const head = el('p', 'user');
+    if (o.author_name) head.append(el('bdi', '', '@' + (o.author_unique_id || o.author_name)));
+    if (o.title) head.append(' ', o.title.slice(0, 140));
+    const frame = el('iframe');
+    frame.src = 'https://www.tiktok.com/player/v1/' + id + '?music_info=1&description=1';
+    frame.title = o.title || 'TikTok';
+    frame.loading = 'lazy';
+    frame.allow = 'fullscreen; encrypted-media; picture-in-picture';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    box.append(head, frame);
+    card.firstChild.append(box);
+  } catch { /* nothing more to show */ }
 }
 
 function refresh() {
