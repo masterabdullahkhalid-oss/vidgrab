@@ -29,7 +29,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 18
+V = 20
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -47,7 +47,7 @@ DATE = '2026-12-29'
 KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste cover all photos'.split()
 KEYS2 = 'copy copied cut from to listen savecut recent clear phone scan theme'.split()
 KEYS3 = 'score sharescore savepic rate beat friend views likes comments shares levels vs nostory'.split()
-KEYS4 = 'words wload wlisten wnone wsrt wtxt wfilm wtr wtrto wtrget wtrweb wstatus wlen wpart'.split()
+KEYS4 = 'words wload wlisten wnone wsrt wtxt wfilm wtr wtrto wtrget wtrweb wstatus wlen wpart wzip wgif wgifsave wsticker'.split()
 # Shown on iPhone and iPad after a save: opens the share sheet, where Save Video puts the file in Photos.
 PHOTOS = {'en': 'Save to Photos', 'id': 'Simpan ke Foto', 'ms': 'Simpan ke Foto', 'pt': 'Salvar em Fotos', 'es': 'Guardar en Fotos', 'fr': 'Enregistrer dans Photos', 'de': 'In Fotos sichern', 'tr': 'Fotoğraflar’a kaydet',
           'ar': 'حفظ في الصور', 'hi': 'फ़ोटो में सेव करें', 'bn': 'ফটোতে সেভ করুন', 'ur': 'تصاویر میں محفوظ کریں', 'fil': 'I-save sa Photos', 'th': 'บันทึกไปยังรูปภาพ', 'vi': 'Lưu vào Ảnh', 'ur-Latn': 'Photos mein save karein'}

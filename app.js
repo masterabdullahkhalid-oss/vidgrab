@@ -56,7 +56,7 @@ function el(tag, cls, text) {
 
 const ICONS = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', score: 'M12 3c1 4 6 5.5 6 11a6 6 0 0 1-12 0c0-2.5 1.5-4 2.5-5.5.5 1.5 1 2 2 2.500C10 8 10.500 5.500 12 3z', ring: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', phone: 'M7 3h10v18H7zM11 18h2',
-  text: 'M4 6h16M4 11h16M4 16h10M17 15l2 2 3-4', split: 'M6 4v16M18 4v16M10 8l4 4-4 4', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.5 5.6 3.5 9s-1 6.4-3.5 9c-2.5-2.6-3.5-5.6-3.5-9s1-6.4 3.5-9z', play: 'M7 4.5v15l12-7.5z', heart: 'M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z'
+  text: 'M4 6h16M4 11h16M4 16h10M17 15l2 2 3-4', gif: 'M4 5h16v14H4zM9 10H7v4h2v-1.5M12 10v4M15 14v-4h2.5M15 12h2',  split: 'M6 4v16M18 4v16M10 8l4 4-4 4', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.5 5.6 3.5 9s-1 6.4-3.5 9c-2.5-2.6-3.5-5.6-3.5-9s1-6.4 3.5-9z', play: 'M7 4.5v15l12-7.5z', heart: 'M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z'
 };
 function icon(name, cls) {
   const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
@@ -237,6 +237,11 @@ function saveButton(name, label, bytes, urls, kind, again) {
   b.type = 'button';
   const text = el('span', '', label), info = el('small', '', size(bytes));
   b.append(text, info);
+  // The file itself, for the ZIP: nothing is saved here.
+  b.grab = async () => {
+    const blob = await getBlob(urls, () => {}, again);
+    return blob && { blob, filename: name + '.' + extension(blob, kind) };
+  };
   b.save = async () => {
     if (b.disabled) return;
     b.disabled = true;
@@ -349,6 +354,10 @@ function fill(card, d, link) {
   if (at.video.length && !photos.length && d.duration > 15 && window.VideoEncoder && window.VideoFrame) extra.append(mini('split', T.wstatus, async b => {
     try { await helper('status.js'); } catch { say(T.err_net, true); return; }
     statusParts(card, name, at.video, again('video'), b);
+  }));
+  if (at.video.length && !photos.length) extra.append(mini('gif', T.wgif, async b => {
+    try { await helper('gif.js'); } catch { say(T.err_net, true); return; }
+    gifPanel(card, name, at.video, again('video'), b);
   }));
   if (d.title) extra.append(mini('globe', T.wtr, async b => {
     try { await helper('words.js'); } catch { say(T.err_net, true); return; }
@@ -807,6 +816,7 @@ async function watchHere(card, link) {
 
 function refresh() {
   saveAllBtn.hidden = list.querySelectorAll('.card:not(.failed) .main > .saves').length < 2;
+  zipBtn.hidden = saveAllBtn.hidden || !window.Blob;
 }
 
 let busy = false;
@@ -881,6 +891,18 @@ if (navigator.clipboard?.readText) {
   });
 } else $('paste').hidden = true;
 
+// The same files as "Save all", in one ZIP.
+const zipBtn = el('button', '', T.wzip);
+zipBtn.type = 'button'; zipBtn.id = 'savezip'; zipBtn.hidden = true;
+saveAllBtn.after(zipBtn);
+const allFiles = () => [...list.querySelectorAll('.main > .saves')].flatMap(row => {
+  const photos = MODE === 'sound' || MODE === 'ring' ? [] : [...row.querySelectorAll('.photo')];
+  return photos.length ? photos : [row.querySelector(MODE === 'ring' ? '.save.sound' : '.save')].filter(Boolean);
+}).filter(b => b.grab);
+zipBtn.addEventListener('click', async () => {
+  try { await helper('zip.js'); } catch { say(T.err_net, true); return; }
+  saveZip(allFiles(), zipBtn);
+});
 saveAllBtn.addEventListener('click', async () => {
   saveAllBtn.disabled = true;
   for (const row of list.querySelectorAll('.main > .saves')) {
