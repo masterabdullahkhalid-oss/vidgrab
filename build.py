@@ -11,6 +11,7 @@ from extra import N, ROMAN
 from guides import GUIDES
 from versus import VS
 from guides2 import GUIDES2, READS2
+from guides3 import GUIDES3
 from more import NEW, ORDER, P, X
 from score import S
 from story import STORY
@@ -29,7 +30,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 20
+V = 21
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -135,7 +136,7 @@ L |= NEW2 | NEW3 | NEW4 | NEW5
 PHOTOS |= PHOTOS2 | PHOTOS3 | PHOTOS4 | PHOTOS5
 BY |= BY2 | BY3 | BY4 | BY5
 VS |= VS5
-GUIDES += GUIDES2
+GUIDES += GUIDES2 + GUIDES3
 for _k, (_t, _h) in SEARCHED.items():
     L[_k]['t'] = (_t, L[_k]['t'][1])
     L[_k]['h'] = _h or L[_k]['h']
@@ -273,7 +274,7 @@ def page(c, end=''):
 '''
 
 
-READS = {'en': 'Helpful guides', 'ur-Latn': 'Tafseeli tareeqa'} | READS2
+READS = {'en': 'Helpful guides', 'ur-Latn': 'Tafseeli tareeqa', 'hi': 'काम की गाइड'} | READS2
 
 
 def guide(g):
