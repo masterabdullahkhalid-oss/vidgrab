@@ -26,7 +26,10 @@ BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
 APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&referrer=utm_source%3Dvidgrab_web%26utm_medium%3D'
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
 MAIL = 'masterabdullahkhalid@gmail.com'
-V = 16
+# Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
+SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
+FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
+V = 17
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -222,7 +225,7 @@ def page(c, end=''):
     link = lambda k: root + folder(k) + end
     alts = '\n' + ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{folder(k)}{end}">' for k in L) + f'<link rel="alternate" hreflang="x-default" href="{BASE}{end}">'
     langs = ''.join(f'<span aria-current="page">{v["name"]}</span>' if k == c else f'<a href="{link(k)}" hreflang="{k}" lang="{k}" data-tip="{e(v["tip"])}">{v["name"]}</a>' for k, v in L.items())
-    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': h1 + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'browserRequirements': 'JavaScript', 'featureList': [a for a, _ in t['why']], 'image': f'{BASE}icon-512.png', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE}},
+    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': h1 + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'browserRequirements': 'JavaScript', 'featureList': [a for a, _ in t['why']], 'image': f'{BASE}icon-512.png', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE, 'sameAs': list(SOCIAL.values())}},
               {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]
     if end:
         schema.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]})
@@ -261,7 +264,7 @@ def page(c, end=''):
 <section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section>
 </div></main>
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
-<a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a></div></footer>
+<a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a><br>{FOLLOW}</div></footer>
 <template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
 <script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c])))}</script>
 <script src="{root}app.js?v={V}"></script>
@@ -279,7 +282,7 @@ def guide(g):
     body = ''.join(f'<h2>{e(h)}</h2>' + ''.join('<ol>' + ''.join(f'<li>{e(y)}</li>' for y in x) + '</ol>' if isinstance(x, list) else f'<p>{e(x)}</p>' for x in items) for h, items in secs)
     home = root + folder(c)
     more = reads(c, root, slug) or reads('en', root)
-    schema = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': h1, 'description': desc, 'inLanguage': c, 'datePublished': '2026-12-28', 'dateModified': DATE, 'image': f'{BASE}og/{c}.jpg', 'author': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE + 'about.html'}, 'mainEntityOfPage': url},
+    schema = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': h1, 'description': desc, 'inLanguage': c, 'datePublished': '2026-12-28', 'dateModified': DATE, 'image': f'{BASE}og/{c}.jpg', 'author': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE + 'about.html', 'sameAs': list(SOCIAL.values())}, 'mainEntityOfPage': url},
               {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]}]
     return head(c, title, desc, url, root) + f'''
 <script type="application/ld+json">{js(schema)}</script>
@@ -290,7 +293,7 @@ def guide(g):
 <p style="margin:34px 0"><a class="install" href="{home}{tool}">{e(button)}</a></p>
 <h2>{READS[c]}</h2><ul class="reads">{more}</ul>
 <section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section></main>
-<footer><div class="wrap"><a href="{home}">VidGrab</a> &middot; <a href="{root}privacy.html">{e(L[c]['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a></div></footer>
+<footer><div class="wrap"><a href="{home}">VidGrab</a> &middot; <a href="{root}privacy.html">{e(L[c]['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; {FOLLOW}</div></footer>
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
 '''
@@ -302,7 +305,7 @@ ADS_TEXT = '''<h2>Google ads and cookies</h2>
 <p>The link you paste and the files you save are not given to the ad companies by us.</p>
 ''' if ADS else ''
 
-FOOT = f'''<footer><div class="wrap"><a href="./">VidGrab</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="about.html">About and contact</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a></div></footer>'''
+FOOT = f'''<footer><div class="wrap"><a href="./">VidGrab</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="about.html">About and contact</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; {FOLLOW}</div></footer>'''
 
 TERMS = f'''
 {bar('en', './', './')}
@@ -334,11 +337,13 @@ ABOUT = f'''
 <h2>Why it exists</h2>
 <p>Many download pages are full of false buttons and pop-ups. VidGrab has one button for one job, says what it does with your link, and works in {len(L)} languages.</p>
 <h2>What it can do</h2>
-<ul class="know"><li>Save a public video as MP4, or its sound as MP3.</li><li>Save every picture of a photo post, or turn the post into one video with its sound.</li><li>Find the public stories of an account.</li><li>Cut a ringtone from a sound.</li><li>Give a post a Viral Score and let two videos compete.</li></ul>
+<ul class="know"><li>Save a public video as MP4, or its sound as MP3.</li><li>Save every picture of a photo post, or turn the post into one video with its sound.</li><li>Find the public stories of an account.</li><li>Cut a ringtone from a sound.</li><li>Give a post a Viral Score and let two videos compete.</li><li>Write down what is said in a video, as text or subtitles, or as a new video with the words on it.</li><li>Translate the caption and the spoken words.</li></ul>
 <h2>How it works</h2>
 <p>The page runs in your browser. TikWM finds the file and TikTok’s servers deliver it. We have no server of our own and do not receive your links. Details are on the page <a href="privacy.html">Privacy and copyright</a>.</p>
 <h2>Contact</h2>
 <p>Write to <a href="mailto:{MAIL}">{MAIL}</a> about a fault, an idea, a better translation or a copyright concern. For a fault, please name your phone or computer and your browser, and add the link you used.</p>
+<h2>Follow us</h2>
+<p>New tools and short how-to videos: {FOLLOW}.</p>
 <section class="maker"><img src="./maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>Made by</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section></main>
 {FOOT}
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
