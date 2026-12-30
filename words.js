@@ -52,6 +52,70 @@ function keepText(text, filename, b, label) {
   hearts(b); say(T.saved);
 }
 
+// The video again, with what is said written on it. Every frame is drawn from the video at its own time,
+// so the words stay in step even on a slow phone.
+function caption(g, text) {
+  const W = 720, most = 640, size = 44;
+  g.font = `800 ${size}px system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif`;
+  const pieces = [];
+  for (const word of text.split(/(\s+)/)) {
+    if (g.measureText(word).width <= most) { pieces.push(word); continue; }
+    pieces.push(...word); // a long word, or a language without spaces: break it anywhere
+  }
+  const lines = [''];
+  for (const p of pieces) {
+    const next = lines[lines.length - 1] + p;
+    if (g.measureText(next.trim()).width > most && lines[lines.length - 1].trim()) lines.push(p.trimStart());
+    else lines[lines.length - 1] = next;
+  }
+  const shown = lines.map(l => l.trim()).filter(Boolean).slice(-3), high = size * 1.25, top = 1280 - 190 - shown.length * high;
+  g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round';
+  g.lineWidth = 9; g.strokeStyle = 'rgba(0,0,0,.85)'; g.fillStyle = '#fff';
+  shown.forEach((l, i) => { g.strokeText(l, W / 2, top + i * high); g.fillText(l, W / 2, top + i * high); });
+}
+async function subtitled(blob, chunks, long, onProgress) {
+  await helper('clip.js');
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(blob);
+  try {
+    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; });
+    const seek = t => new Promise(ok => { if (Math.abs(v.currentTime - t) < .001) { ok(); return; } v.onseeked = ok; v.currentTime = t; });
+    const k = Math.min(720 / v.videoWidth, 1280 / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k, seconds = Math.min(long, v.duration || long);
+    return await Clip.make(seconds, async (g, t) => {
+      await seek(Math.min(t, Math.max(0, v.duration - .05)));
+      g.fillStyle = '#000'; g.fillRect(0, 0, 720, 1280);
+      g.drawImage(v, (720 - w) / 2, (1280 - h) / 2, w, h);
+      const line = chunks.find(c => t >= c.timestamp[0] && t < (c.timestamp[1] ?? c.timestamp[0] + 5));
+      if (line) caption(g, line.text.trim());
+    }, async a => {
+      const s = a.createBufferSource();
+      s.buffer = await a.decodeAudioData(await blob.arrayBuffer());
+      s.connect(a.destination); s.start();
+    }, onProgress, seconds > 60 ? 15 : 30);
+  } finally { URL.revokeObjectURL(v.src); }
+}
+function filmWithWords(blob, chunks, long, name) {
+  const b = el('button', 'save film', T.wfilm);
+  b.type = 'button';
+  b.addEventListener('click', async () => {
+    if (b.disabled) return;
+    b.disabled = true;
+    try {
+      const out = await subtitled(blob, chunks, long, p => { b.textContent = `${T.wfilm} ${p}%`; b.style.setProperty('--p', p + '%'); });
+      if (out.size < 1000) throw new Error('empty');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(out); a.download = name + '-subtitles.mp4';
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      b.textContent = T.wfilm + ' ✓';
+      say(T.saved); hearts(b); photosButton(b, out, name + '-subtitles.mp4');
+    } catch { b.textContent = T.wfilm; say(T.err_save, true); }
+    b.disabled = false;
+    b.style.removeProperty('--p');
+  });
+  return b;
+}
+
 async function words(card, name, urls, again, b) {
   const main = card.querySelector('.main'), open = card.querySelector('.words');
   if (open) { open.remove(); b.setAttribute('aria-expanded', 'false'); return; }
@@ -62,11 +126,12 @@ async function words(card, name, urls, again, b) {
   box.append(state);
   main.querySelector('.extra').after(box);
   b.setAttribute('aria-expanded', 'true');
-  let result, sound;
+  let result, sound, blob;
   try {
     const first = !speech;
     state.textContent = first ? T.wload : T.wlisten;
-    const [reader, blob] = await Promise.all([
+    let reader;
+    [reader, blob] = await Promise.all([
       speechReader(p => { if (first) state.textContent = `${T.wload} ${p}%`; }),
       getBlob(urls, p => { label.textContent = T.words + (p ? ` ${p}%` : '…'); }, again)
     ]);
@@ -98,5 +163,6 @@ async function words(card, name, urls, again, b) {
   sub.addEventListener('click', () => { keepText(srt(chunks, long), name + '.srt', sub, T.wsrt); remember(card); });
   plain.addEventListener('click', () => { keepText(text + '\n', name + '.txt', plain, T.wtxt); remember(card); });
   row.append(sub, plain, copy);
+  if (window.VideoEncoder && window.VideoFrame) row.append(filmWithWords(blob, chunks, long, name));
   box.append(said, row);
 }
