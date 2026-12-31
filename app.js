@@ -873,7 +873,11 @@ async function run(text) {
   busy = false;
   $('go').disabled = false;
   refresh();
-  if (battle) duel(cards);
+  if (battle) {
+    try { await duel(cards); } catch { /* the battle card is extra */ }
+    // Three or more videos: one report for all of them.
+    if (MODE === 'score' && ok >= 3) helper('report.js').then(() => profileReport(cards)).catch(() => {});
+  }
 }
 
 // The box grows with the list of links.
