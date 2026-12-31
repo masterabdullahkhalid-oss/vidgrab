@@ -16,6 +16,7 @@ from report_words import REPORT
 from more_words import MORE, GUIDES4
 from caption_words import CAPS
 from notice_words import NOTICE
+from app_words import APPS, FIRST, OURS
 from newtools import NEW as TOOLS_NEW
 from more import NEW, ORDER, P, X
 from score import S
@@ -35,7 +36,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 26
+V = 27
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -227,7 +228,7 @@ def page(c, end=''):
         t['know'] = [note] + t['know'][:1] + t['know'][2:]
         t['steps'] = t['steps'][:2] + [step]
     faq = [(q, a) for q, a in ([] if end else [t['wm']]) + list(t['faq']) if q]
-    assert len(ui) == len(KEYS) and len(t['u']) == len(KEYS2) and len(CAPS[c]) == len(KEYS6), c
+    assert len(ui) == len(KEYS) and len(t['u']) == len(KEYS2) and len(CAPS[c]) == len(KEYS6) and len(APPS[c]) == len(OURS) + 1, c
     names = [ui[2], 'MP3', ui[5], STORY[c][0], t['ring'], t['s']['tab']]
     tabs = ''.join(f'<a href="{root}{folder(c)}{k}"{" aria-current=page" if k == end else ""}>{icon(m)}{e(n)}</a>' for (k, m), n in zip(TOOLS.items(), names))
     link = lambda k: root + folder(k) + end
@@ -269,7 +270,7 @@ def page(c, end=''):
 <section><h2>{e(t['know_h'])}</h2><ul class="know">{''.join(f'<li>{e(x)}</li>' for x in t['know'])}</ul></section>
 {f'<section><h2>{READS[c]}</h2><ul class="reads">{guides}</ul></section>' if guides else ''}
 <section class="app"><img src="{root}logo.webp" alt="" width="84" height="84" loading="lazy"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}page">{e(t['app_b'])}</a></div></section>
-<section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section>
+{ours(c, root, end)}<section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section>
 </div></main>
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a><br>{FOLLOW}<p class="notice">{e(NOTICE[c][0])} {e(t['rights'])} {e(NOTICE[c][1])} <a href="{root}privacy.html#copyright" hreflang="en">{e(NOTICE[c][2])}</a></p></div></footer>
@@ -279,6 +280,12 @@ def page(c, end=''):
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
 '''
+
+
+def ours(c, root, end='', place=''):
+    """Our own apps that fit this page. The source tag tells Play Console which page an install came from."""
+    li = ''.join(f'<li><a href="https://play.google.com/store/apps/details?id={OURS[i][2]}&amp;referrer=utm_source%3Dvidgrab_web%26utm_medium%3D{place or end.strip("/") or "home"}_apps"><img src="{root}app-{OURS[i][0]}.webp" alt="" width="52" height="52" loading="lazy"><b><bdi>{e(OURS[i][1])}</bdi><span>{e(APPS[c][i + 1])}</span></b></a></li>' for i in FIRST[end])
+    return f'<section class="ours"><h2>{e(APPS[c][0])}</h2><ul class="reads">{li}</ul></section>\n'
 
 
 READS = {'en': 'Helpful guides', 'ur-Latn': 'Tafseeli tareeqa', 'hi': 'काम की गाइड'} | READS2
@@ -313,7 +320,7 @@ def guide(g):
 <h1>{e(h1)}</h1><p class="sub">{e(lead)}</p>{body}
 <p style="margin:34px 0"><a class="install" href="{home}{tool}">{e(button)}</a></p>
 <h2>{READS[c]}</h2><ul class="reads">{more}</ul>
-<section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section></main>
+{ours(c, root, tool if tool in FIRST else '', 'guide')}<section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section></main>
 <footer><div class="wrap"><a href="{home}">VidGrab</a> &middot; <a href="{root}privacy.html">{e(L[c]['privacy'])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; {FOLLOW}</div></footer>
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>

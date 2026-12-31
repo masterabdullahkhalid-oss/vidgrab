@@ -166,6 +166,7 @@ summary{cursor:pointer;padding:16px 18px;font-weight:700}
 details p{margin:0;padding:0 18px 18px;color:var(--muted);max-width:72ch}
 .reads{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .reads a{display:block;padding:16px 18px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);color:var(--text);font-weight:700;text-decoration:none}
+.ours a{display:flex;align-items:center;gap:14px}.ours img{border-radius:12px;flex:none}@media(min-width:700px){.ours .reads{grid-template-columns:1fr 1fr}}
 .reads a:hover{box-shadow:inset 0 0 0 2px var(--cyan)}.reads span{display:block;color:var(--muted);font-weight:400;font-size:15px}
 .app{display:flex;align-items:center;gap:20px;background:var(--inkbg);color:#fff;border-radius:36px;padding:30px}
 .app h2{font-size:26px;margin:0 0 4px}.app p{margin:0 0 16px;color:#d5d3e0}
