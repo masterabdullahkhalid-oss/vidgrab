@@ -23,7 +23,7 @@ from langs2 import BY3, NEW3, PHOTOS3
 from langs3 import BY4, NEW4, PHOTOS4
 
 ROOT = Path(__file__).resolve().parent
-BASE = 'https://masterabdullahkhalid-oss.github.io/vidgrab/'
+BASE = 'https://vidgrabweb.com/'
 # The referrer tag lets Play Console count installs that came from this page.
 APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&referrer=utm_source%3Dvidgrab_web%26utm_medium%3D'
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
