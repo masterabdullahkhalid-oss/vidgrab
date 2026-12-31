@@ -54,7 +54,14 @@ function keepText(text, filename, b, label) {
 
 // The video again, with what is said written on it. Every frame is drawn from the video at its own time,
 // so the words stay in step even on a slow phone.
-function caption(g, text) {
+// Three looks for the words on the video. Each is drawn the same way; only the colours change.
+const CAP_STYLES = {
+  classic: { fill: '#fff', line: 'rgba(0,0,0,.85)', box: '' },
+  yellow: { fill: '#ffe14d', line: 'rgba(0,0,0,.9)', box: '' },
+  box: { fill: '#fff', line: '', box: 'rgba(0,0,0,.72)' },
+};
+function caption(g, text, style = 'classic') {
+  const s = CAP_STYLES[style] || CAP_STYLES.classic;
   const W = 720, most = 640, size = 44;
   g.font = `800 ${size}px system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif`;
   const pieces = [];
@@ -70,10 +77,18 @@ function caption(g, text) {
   }
   const shown = lines.map(l => l.trim()).filter(Boolean).slice(-3), high = size * 1.25, top = 1280 - 190 - shown.length * high;
   g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round';
-  g.lineWidth = 9; g.strokeStyle = 'rgba(0,0,0,.85)'; g.fillStyle = '#fff';
-  shown.forEach((l, i) => { g.strokeText(l, W / 2, top + i * high); g.fillText(l, W / 2, top + i * high); });
+  if (s.box) { // a rounded dark panel behind the words
+    const pad = 20, wide = Math.min(most + pad * 2, Math.max(...shown.map(l => g.measureText(l).width)) + pad * 2);
+    g.fillStyle = s.box;
+    g.beginPath();
+    const bx = (W - wide) / 2, by = top - pad * .6, bh = shown.length * high + pad * .6;
+    g.roundRect ? g.roundRect(bx, by, wide, bh, 18) : g.rect(bx, by, wide, bh);
+    g.fill();
+  }
+  g.lineWidth = 9; g.strokeStyle = s.line || 'rgba(0,0,0,0)'; g.fillStyle = s.fill;
+  shown.forEach((l, i) => { if (s.line) g.strokeText(l, W / 2, top + i * high); g.fillText(l, W / 2, top + i * high); });
 }
-async function subtitled(blob, chunks, long, onProgress) {
+async function subtitled(blob, chunks, long, onProgress, style) {
   await helper('clip.js');
   const v = document.createElement('video');
   v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(blob);
@@ -86,7 +101,7 @@ async function subtitled(blob, chunks, long, onProgress) {
       g.fillStyle = '#000'; g.fillRect(0, 0, 720, 1280);
       g.drawImage(v, (720 - w) / 2, (1280 - h) / 2, w, h);
       const line = chunks.find(c => t >= c.timestamp[0] && t < (c.timestamp[1] ?? c.timestamp[0] + 5));
-      if (line) caption(g, line.text.trim());
+      if (line) caption(g, line.text.trim(), style);
     }, async a => {
       const s = a.createBufferSource();
       s.buffer = await a.decodeAudioData(await blob.arrayBuffer());
@@ -94,26 +109,55 @@ async function subtitled(blob, chunks, long, onProgress) {
     }, onProgress, seconds > 60 ? 15 : 30);
   } finally { URL.revokeObjectURL(v.src); }
 }
-function filmWithWords(blob, chunks, long, name) {
-  const b = el('button', 'save film', T.wfilm);
-  b.type = 'button';
+// The "video with words" controls: a look for the words, a language to put them in, and the button.
+// Everything still runs in this browser; the language change uses the on-device translator (Chrome/Edge).
+function captionStudio(blob, chunks, long, name) {
+  const wrap = el('div', 'capstudio');
+  const styleSel = el('select');
+  for (const [v, k] of [['classic', 'sclassic'], ['yellow', 'syellow'], ['box', 'sbox']]) { const o = el('option', '', T[k]); o.value = v; styleSel.append(o); }
+  const langSel = el('select');
+  const orig = el('option', '', T.worig); orig.value = ''; langSel.append(orig);
+  const names = new Intl.DisplayNames([document.documentElement.lang === 'ur-Latn' ? 'en' : document.documentElement.lang], { type: 'language' });
+  for (const c of TONGUES) { const o = el('option', '', (() => { try { return names.of(c); } catch { return c; } })()); o.value = c; langSel.append(o); }
+  const styleLab = el('label', 'slide'); styleLab.append(el('span', '', T.wcapstyle), styleSel); styleLab.style.gridTemplateColumns = 'auto minmax(0,1fr)';
+  const langLab = el('label', 'slide'); langLab.append(el('span', '', T.wcaplang), langSel); langLab.style.gridTemplateColumns = 'auto minmax(0,1fr)';
+  const b = el('button', 'save film', T.wfilm); b.type = 'button';
+  const cache = {};
   b.addEventListener('click', async () => {
     if (b.disabled) return;
-    b.disabled = true;
+    b.disabled = true; styleSel.disabled = langSel.disabled = true;
+    const to = langSel.value, style = styleSel.value;
     try {
-      const out = await subtitled(blob, chunks, long, p => { b.textContent = `${T.wfilm} ${p}%`; b.style.setProperty('--p', p + '%'); });
+      let useChunks = chunks;
+      if (to) {
+        if (!cache[to]) {
+          b.textContent = T.wtrget;
+          const from = await sourceOf(chunks.map(c => c.text).join(' ').slice(0, 2000));
+          const texts = await translateChunks(chunks.map(c => c.text.trim()), from, to, p => { b.textContent = `${T.wtrget} ${p}%`; });
+          if (!texts) throw new Error('notrans');
+          cache[to] = chunks.map((c, i) => ({ ...c, text: texts[i] }));
+        }
+        useChunks = cache[to];
+      }
+      const out = await subtitled(blob, useChunks, long, p => { b.textContent = `${T.wfilm} ${p}%`; b.style.setProperty('--p', p + '%'); }, style);
       if (out.size < 1000) throw new Error('empty');
+      const file = name + (to ? '-' + to : '') + '-subtitles.mp4';
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(out); a.download = name + '-subtitles.mp4';
+      a.href = URL.createObjectURL(out); a.download = file;
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
       b.textContent = T.wfilm + ' ✓';
-      say(T.saved); hearts(b); photosButton(b, out, name + '-subtitles.mp4');
-    } catch { b.textContent = T.wfilm; say(T.err_save, true); }
-    b.disabled = false;
+      say(T.saved); hearts(b); photosButton(b, out, file);
+    } catch (e) {
+      b.textContent = T.wfilm;
+      say(e && e.message === 'notrans' ? T.wneedchrome : T.err_save, true);
+    }
+    b.disabled = false; styleSel.disabled = langSel.disabled = false;
     b.style.removeProperty('--p');
   });
-  return b;
+  const row = el('div', 'saves'); row.append(b);
+  wrap.append(styleLab, langLab, row);
+  return wrap;
 }
 
 async function words(card, name, urls, again, b) {
@@ -163,8 +207,8 @@ async function words(card, name, urls, again, b) {
   sub.addEventListener('click', () => { keepText(srt(chunks, long), name + '.srt', sub, T.wsrt); remember(card); });
   plain.addEventListener('click', () => { keepText(text + '\n', name + '.txt', plain, T.wtxt); remember(card); });
   row.append(sub, plain, copy);
-  if (window.VideoEncoder && window.VideoFrame) row.append(filmWithWords(blob, chunks, long, name));
   box.append(said, row);
+  if (window.VideoEncoder && window.VideoFrame) box.append(captionStudio(blob, chunks, long, name));
 }
 
 // ---------- the caption and the spoken words in another language ----------
@@ -191,6 +235,25 @@ async function translateOnPhone(text, from, to, note) {
     if (ready === 'unavailable') return null;
     const t = await within(Translator.create({ ...pair, monitor: m => m.addEventListener('downloadprogress', e => note(Math.round(e.loaded * 100))) }), ready === 'available' ? 15000 : 120000);
     const out = await within(t.translate(text), 30000);
+    t.destroy?.();
+    return out;
+  } catch { return null; }
+}
+// Translate many short lines with a single on-device translator, reused for speed. Returns null
+// where the browser cannot translate on the device, so the caller can fall back or explain.
+async function translateChunks(texts, from, to, note) {
+  if (!('Translator' in self) || !from) return null;
+  if (from.split('-')[0] === to.split('-')[0]) return texts.slice();
+  try {
+    const pair = { sourceLanguage: from, targetLanguage: to };
+    const ready = await within(Translator.availability(pair), 10000);
+    if (ready === 'unavailable') return null;
+    const t = await within(Translator.create({ ...pair, monitor: m => m.addEventListener('downloadprogress', e => note(Math.round(e.loaded * 100))) }), ready === 'available' ? 15000 : 120000);
+    const out = [];
+    for (let i = 0; i < texts.length; i++) {
+      out.push(await within(t.translate(texts[i]), 30000));
+      note(Math.round((i + 1) / texts.length * 100));
+    }
     t.destroy?.();
     return out;
   } catch { return null; }

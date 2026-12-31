@@ -14,6 +14,7 @@ from guides2 import GUIDES2, READS2
 from guides3 import GUIDES3
 from report_words import REPORT
 from more_words import MORE, GUIDES4
+from caption_words import CAPS
 from newtools import NEW as TOOLS_NEW
 from more import NEW, ORDER, P, X
 from score import S
@@ -33,7 +34,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 24
+V = 25
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -52,6 +53,7 @@ KEYS = 'loading queued video hd sound photo saving saved open retry max err_none
 KEYS2 = 'copy copied cut from to listen savecut recent clear phone scan theme'.split()
 KEYS3 = 'score sharescore savepic rate beat friend views likes comments shares levels vs nostory'.split()
 KEYS5 = 'rp rpv rpviews rpavg rprate rpbest rplow rpday rphour rplen rptags rpcopy wframe'.split()
+KEYS6 = 'wcapstyle sclassic syellow sbox wcaplang worig wneedchrome'.split()
 KEYS4 = 'words wload wlisten wnone wsrt wtxt wfilm wtr wtrto wtrget wtrweb wstatus wlen wpart wzip wgif wgifsave wsticker'.split()
 # Shown on iPhone and iPad after a save: opens the share sheet, where Save Video puts the file in Photos.
 PHOTOS = {'en': 'Save to Photos', 'id': 'Simpan ke Foto', 'ms': 'Simpan ke Foto', 'pt': 'Salvar em Fotos', 'es': 'Guardar en Fotos', 'fr': 'Enregistrer dans Photos', 'de': 'In Fotos sichern', 'tr': 'Fotoğraflar’a kaydet',
@@ -224,7 +226,7 @@ def page(c, end=''):
         t['know'] = [note] + t['know'][:1] + t['know'][2:]
         t['steps'] = t['steps'][:2] + [step]
     faq = [(q, a) for q, a in ([] if end else [t['wm']]) + list(t['faq']) if q]
-    assert len(ui) == len(KEYS) and len(t['u']) == len(KEYS2), c
+    assert len(ui) == len(KEYS) and len(t['u']) == len(KEYS2) and len(CAPS[c]) == len(KEYS6), c
     names = [ui[2], 'MP3', ui[5], STORY[c][0], t['ring'], t['s']['tab']]
     tabs = ''.join(f'<a href="{root}{folder(c)}{k}"{" aria-current=page" if k == end else ""}>{icon(m)}{e(n)}</a>' for (k, m), n in zip(TOOLS.items(), names))
     link = lambda k: root + folder(k) + end
@@ -271,7 +273,7 @@ def page(c, end=''):
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a><br>{FOLLOW}</div></footer>
 <template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
-<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c] + MORE[c][1:])))}</script>
+<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5 + KEYS6, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c] + MORE[c][1:] + CAPS[c])))}</script>
 <script src="{root}app.js?v={V}"></script>
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
