@@ -15,6 +15,7 @@ from guides3 import GUIDES3
 from report_words import REPORT
 from more_words import MORE, GUIDES4
 from caption_words import CAPS
+from notice_words import NOTICE
 from newtools import NEW as TOOLS_NEW
 from more import NEW, ORDER, P, X
 from score import S
@@ -34,7 +35,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 25
+V = 26
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -252,7 +253,7 @@ def page(c, end=''):
 <form id="form"><label class="sr" for="links">{e(t['label'])}</label>
 <div class="box"><textarea id="links" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" placeholder="{e(t['label'])}"></textarea><button id="paste" type="button">{icon('paste')}{e(t['paste'])}</button></div>
 <button id="go">{icon('score' if end == 'viral-score/' else 'go')}{e(t['s']['tab'] if end == 'viral-score/' else t['go'])}</button>
-{f'<p class="rights hint">{e(MORE[c][0])}</p>' if end == "viral-score/" else ""}<p class="rights">{e(t['rights'])}</p></form></div></div></div>
+{f'<p class="rights hint">{e(MORE[c][0])}</p>' if end == "viral-score/" else ""}<p class="rights">{e(NOTICE[c][0])} {e(t['rights'])}</p></form></div></div></div>
 <div class="wrap">
 <div class="tip" id="tip" hidden></div>
 <noscript><p>JavaScript is needed to use this page.</p></noscript>
@@ -271,9 +272,9 @@ def page(c, end=''):
 <section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section>
 </div></main>
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
-<a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a><br>{FOLLOW}</div></footer>
+<a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a><br>{FOLLOW}<p class="notice">{e(NOTICE[c][0])} {e(t['rights'])} {e(NOTICE[c][1])} <a href="{root}privacy.html#copyright" hreflang="en">{e(NOTICE[c][2])}</a></p></div></footer>
 <template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
-<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5 + KEYS6, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c] + MORE[c][1:] + CAPS[c])))}</script>
+<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5 + KEYS6, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c] + MORE[c][1:] + CAPS[c])) | {'err_fail': ui[KEYS.index('err_fail')] + ' ' + NOTICE[c][0]})}</script>
 <script src="{root}app.js?v={V}"></script>
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
@@ -376,11 +377,11 @@ PRIVACY = f'''
 <p>Effective 31 December 2026. This page is about VidGrab Web. The Android app has <a href="{SITE}privacy/vidgrab.html">its own policy</a>.</p>
 <h2>What happens to your link</h2>
 <p>VidGrab Web runs in your browser. We have no server and no account system{"" if ADS else " and no ads on this page"}, and we do not receive or keep your links or files.</p>
-<ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page and receives your IP address, as any web host does.</li><li><b>GoatCounter (goatcounter.com)</b> counts visits for us: the page address, the page you came from, your country, browser and screen size. It sets no cookies and does not receive the links you enter.</li><li><b>jsDelivr and Hugging Face</b> deliver the speech reader the first time you use “What is said”. They receive your IP address, never the video or its words.</li><li><b>Google Translate</b> receives the text only if you choose to open it there.</li></ul>
+<ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page, and <b>Cloudflare</b> delivers it and protects it from attacks. Both receive your IP address and ordinary browser details, as any web host does.</li><li><b>GoatCounter (goatcounter.com)</b> counts visits for us: the page address, the page you came from, your country, browser and screen size. It sets no cookies and does not receive the links you enter.</li><li><b>jsDelivr and Hugging Face</b> deliver the speech reader the first time you use “What is said”. They receive your IP address, never the video or its words.</li><li><b>Google Translate</b> receives the text only if you choose to open it there.</li></ul>
 <p>The Google Play links on this page carry a tag that says the visit came from here. These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
 {ADS_TEXT}<h2>What stays on your device</h2>
 <p>The page remembers your choice of light or dark and the last twelve posts you saved, so that you can open them again. This list is kept only in your browser and is not sent to us. The Clear button beside the list removes it. Ringtones are cut and videos of photo posts, scores and battles are made inside your browser, and the code for opening a video on your phone is drawn there too.</p>
-<h2>Copyright</h2>
+<h2 id="copyright">Copyright</h2>
 <p>Videos belong to the people who made them. Save only your own videos or ones you have permission to keep, and follow TikTok’s terms and your local law. VidGrab does not host, copy or list any video, and it does not open private videos.</p>
 <p>If you hold rights in a work and have a concern about this page, write to <a href="mailto:{MAIL}">{MAIL}</a>.</p>
 <p>VidGrab is not made, approved or sponsored by TikTok or TikWM.</p></main>
