@@ -816,7 +816,7 @@ async function watchHere(card, link) {
 
 function refresh() {
   saveAllBtn.hidden = list.querySelectorAll('.card:not(.failed) .main > .saves').length < 2;
-  zipBtn.hidden = saveAllBtn.hidden || !window.Blob;
+  zipBtn.hidden = !window.Blob || allFiles().length < 2;  // two links, or one slideshow with several pictures
 }
 
 let busy = false;
