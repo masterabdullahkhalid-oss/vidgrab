@@ -167,7 +167,7 @@ def head(lang, title, desc, url, root, extra='', mode='', ads=False):
     card = f'{BASE}og/{"score-" if mode == "score" else ""}{lang}.jpg?v={V}'
     return f'''<!doctype html>
 <html lang="{lang}"{' dir="rtl"' if lang in RTL else ''} data-root="{root}"{mode and f' data-mode="{mode}"'}><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="msvalidate.01" content="8CBF3AB4AC178514830A93F70D5C8D4F">
 {policy}
 {ADS_TAG}<title>{e(title)}</title><meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">{extra}
