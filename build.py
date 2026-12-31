@@ -13,6 +13,7 @@ from versus import VS
 from guides2 import GUIDES2, READS2
 from guides3 import GUIDES3
 from report_words import REPORT
+from more_words import MORE, GUIDES4
 from newtools import NEW as TOOLS_NEW
 from more import NEW, ORDER, P, X
 from score import S
@@ -32,7 +33,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 23
+V = 24
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -45,12 +46,12 @@ if sys.argv[1:2] == ['ads']:
 assert not ADS or SLOT, 'SLOT is missing'
 ADS_TAG = '<meta name="google-adsense-account" content="ca-pub-7539702293068899">\n'
 ADS_CODE = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7539702293068899" crossorigin="anonymous"></script>'
-DATE = '2026-12-29'
+DATE = '2026-12-31'
 
 KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste cover all photos'.split()
 KEYS2 = 'copy copied cut from to listen savecut recent clear phone scan theme'.split()
 KEYS3 = 'score sharescore savepic rate beat friend views likes comments shares levels vs nostory'.split()
-KEYS5 = 'rp rpv rpviews rpavg rprate rpbest rplow rpday rphour rplen rptags rpcopy'.split()
+KEYS5 = 'rp rpv rpviews rpavg rprate rpbest rplow rpday rphour rplen rptags rpcopy wframe'.split()
 KEYS4 = 'words wload wlisten wnone wsrt wtxt wfilm wtr wtrto wtrget wtrweb wstatus wlen wpart wzip wgif wgifsave wsticker'.split()
 # Shown on iPhone and iPad after a save: opens the share sheet, where Save Video puts the file in Photos.
 PHOTOS = {'en': 'Save to Photos', 'id': 'Simpan ke Foto', 'ms': 'Simpan ke Foto', 'pt': 'Salvar em Fotos', 'es': 'Guardar en Fotos', 'fr': 'Enregistrer dans Photos', 'de': 'In Fotos sichern', 'tr': 'Fotoğraflar’a kaydet',
@@ -139,7 +140,7 @@ L |= NEW2 | NEW3 | NEW4 | NEW5
 PHOTOS |= PHOTOS2 | PHOTOS3 | PHOTOS4 | PHOTOS5
 BY |= BY2 | BY3 | BY4 | BY5
 VS |= VS5
-GUIDES += GUIDES2 + GUIDES3
+GUIDES += GUIDES2 + GUIDES3 + GUIDES4
 for _k, (_t, _h) in SEARCHED.items():
     L[_k]['t'] = (_t, L[_k]['t'][1])
     L[_k]['h'] = _h or L[_k]['h']
@@ -229,7 +230,7 @@ def page(c, end=''):
     link = lambda k: root + folder(k) + end
     alts = '\n' + ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{folder(k)}{end}">' for k in L) + f'<link rel="alternate" hreflang="x-default" href="{BASE}{end}">'
     langs = ''.join(f'<span aria-current="page">{v["name"]}</span>' if k == c else f'<a href="{link(k)}" hreflang="{k}" lang="{k}" data-tip="{e(v["tip"])}">{v["name"]}</a>' for k, v in L.items())
-    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': h1 + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'browserRequirements': 'JavaScript', 'featureList': [a for a, _ in t['why']] + [x.split(':')[0].split('：')[0] for x in TOOLS_NEW[c][1:]], 'image': f'{BASE}icon-512.png', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE, 'sameAs': list(SOCIAL.values())}},
+    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': h1 + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'browserRequirements': 'JavaScript', 'featureList': [a for a, _ in t['why']] + [x.split(':')[0].split('：')[0] for x in TOOLS_NEW[c][1:] + MORE[c][:1]], 'image': f'{BASE}icon-512.png', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE, 'sameAs': list(SOCIAL.values())}},
               {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]
     if end:
         schema.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]})
@@ -249,7 +250,7 @@ def page(c, end=''):
 <form id="form"><label class="sr" for="links">{e(t['label'])}</label>
 <div class="box"><textarea id="links" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" placeholder="{e(t['label'])}"></textarea><button id="paste" type="button">{icon('paste')}{e(t['paste'])}</button></div>
 <button id="go">{icon('score' if end == 'viral-score/' else 'go')}{e(t['s']['tab'] if end == 'viral-score/' else t['go'])}</button>
-<p class="rights">{e(t['rights'])}</p></form></div></div></div>
+{f'<p class="rights hint">{e(MORE[c][0])}</p>' if end == "viral-score/" else ""}<p class="rights">{e(t['rights'])}</p></form></div></div></div>
 <div class="wrap">
 <div class="tip" id="tip" hidden></div>
 <noscript><p>JavaScript is needed to use this page.</p></noscript>
@@ -270,7 +271,7 @@ def page(c, end=''):
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a><br>{FOLLOW}</div></footer>
 <template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
-<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c])))}</script>
+<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c] + MORE[c][1:])))}</script>
 <script src="{root}app.js?v={V}"></script>
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
@@ -287,9 +288,11 @@ NEW_GUIDES = {'en': ['tiktok-video-to-text', 'translate-tiktok-caption', 'tiktok
 def news(c, root):
     h, *items = TOOLS_NEW[c]
     links = NEW_GUIDES.get(c, [])
+    r = MORE[c][0]; cut = re.search('[:：]', r).start()
+    report = f'<li><b>{e(r[:cut].strip())}</b>{e(r[cut:])} <a href="{root}{folder(c)}viral-score/" aria-label="{e(r[:cut].strip())}">{"&larr;" if c in RTL else "&rarr;"}</a></li>'
     li = ''.join(f'<li><b>{e(x.split(":", 1)[0].split("：", 1)[0])}</b>{e(x[len(x.split(":", 1)[0].split("：", 1)[0]):])}'
                  + (f' <a href="{root}guide/{links[i]}/" aria-label="{e(x.split(":", 1)[0])}">{"&larr;" if c in RTL else "&rarr;"}</a>' if i < len(links) and links[i] else '') + '</li>' for i, x in enumerate(items))
-    return f'<section class="news"><h2>{e(h)}</h2><ul class="know">{li}</ul></section>\n'
+    return f'<section class="news"><h2>{e(h)}</h2><ul class="know">{li}{report}</ul></section>\n'
 
 def guide(g):
     slug, c, title, desc, h1, lead, secs, button, tool = g
@@ -352,7 +355,7 @@ ABOUT = f'''
 <h2>Why it exists</h2>
 <p>Many download pages are full of false buttons and pop-ups. VidGrab has one button for one job, says what it does with your link, and works in {len(L)} languages.</p>
 <h2>What it can do</h2>
-<ul class="know"><li>Save a public video as MP4, or its sound as MP3.</li><li>Save every picture of a photo post, or turn the post into one video with its sound.</li><li>Find the public stories of an account.</li><li>Cut a ringtone from a sound.</li><li>Give a post a Viral Score and let two videos compete.</li><li>Write down what is said in a video, as text or subtitles, or as a new video with the words on it.</li><li>Translate the caption and the spoken words.</li></ul>
+<ul class="know"><li>Save a public video as MP4, or its sound as MP3.</li><li>Save every picture of a photo post, or turn the post into one video with its sound.</li><li>Find the public stories of an account.</li><li>Cut a ringtone from a sound.</li><li>Give a post a Viral Score and let two videos compete.</li><li>Write down what is said in a video, as text or subtitles, or as a new video with the words on it.</li><li>Translate the caption and the spoken words.</li><li>Read several videos of one account together and show its best day, hour, length and hashtags.</li></ul>
 <h2>How it works</h2>
 <p>The page runs in your browser. TikWM finds the file and TikTok’s servers deliver it. We have no server of our own and do not receive your links. Details are on the page <a href="privacy.html">Privacy and copyright</a>.</p>
 <h2>Contact</h2>
@@ -368,10 +371,10 @@ ABOUT = f'''
 PRIVACY = f'''
 {bar('en', './', './')}
 <main class="wrap doc"><h1>Privacy and copyright</h1>
-<p>Effective 29 December 2026. This page is about VidGrab Web. The Android app has <a href="{SITE}privacy/vidgrab.html">its own policy</a>.</p>
+<p>Effective 31 December 2026. This page is about VidGrab Web. The Android app has <a href="{SITE}privacy/vidgrab.html">its own policy</a>.</p>
 <h2>What happens to your link</h2>
-<p>VidGrab Web runs in your browser. We have no server and no account system{"" if ADS else ", no ads and no analytics on this page"}, and we do not receive or keep your links or files.</p>
-<ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page and receives your IP address, as any web host does.</li></ul>
+<p>VidGrab Web runs in your browser. We have no server and no account system{"" if ADS else " and no ads on this page"}, and we do not receive or keep your links or files.</p>
+<ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page and receives your IP address, as any web host does.</li><li><b>GoatCounter (goatcounter.com)</b> counts visits for us: the page address, the page you came from, your country, browser and screen size. It sets no cookies and does not receive the links you enter.</li><li><b>jsDelivr and Hugging Face</b> deliver the speech reader the first time you use “What is said”. They receive your IP address, never the video or its words.</li><li><b>Google Translate</b> receives the text only if you choose to open it there.</li></ul>
 <p>The Google Play links on this page carry a tag that says the visit came from here. These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
 {ADS_TEXT}<h2>What stays on your device</h2>
 <p>The page remembers your choice of light or dark and the last twelve posts you saved, so that you can open them again. This list is kept only in your browser and is not sent to us. The Clear button beside the list removes it. Ringtones are cut and videos of photo posts, scores and battles are made inside your browser, and the code for opening a video on your phone is drawn there too.</p>
@@ -400,10 +403,14 @@ if __name__ == '__main__':
     write('privacy.html', head('en', 'Privacy and copyright – VidGrab Web', 'What VidGrab Web sends, to whom, and how to raise a copyright concern.', BASE + 'privacy.html', './') + '\n</head><body>' + PRIVACY)
     write('terms.html', head('en', 'Terms of use – VidGrab Web', 'What you may and may not do with VidGrab Web, in plain words.', BASE + 'terms.html', './') + '\n</head><body>' + TERMS)
     write('about.html', head('en', 'About and contact – VidGrab Web', 'Who makes VidGrab Web, what it can do, and how to reach us.', BASE + 'about.html', './') + '\n</head><body>' + ABOUT)
+    # GitHub Pages shows this file for any address that does not exist, at any depth: so every address in it starts at the root.
+    write('404.html', head('en', 'Page not found | VidGrab', 'This page does not exist.', BASE, '/', '<meta name="robots" content="noindex">') + '\n</head><body>' + bar('en', '/', '/')
+          + '<main class="wrap doc"><h1>This page does not exist</h1><p class="sub">The address may be old or mistyped. The tools are all here:</p><p style="margin:26px 0"><a class="install" href="/">Open VidGrab</a></p>'
+          + '<nav class="langs" aria-label="Language">' + ''.join(f'<a href="/{folder(k)}" hreflang="{k}" lang="{k}">{v["name"]}</a>' for k, v in L.items()) + '</nav></main>' + FOOT.replace('href="./', 'href="/').replace('href="privacy', 'href="/privacy').replace('href="terms', 'href="/terms').replace('href="about', 'href="/about') + '\n</body></html>\n')
     for g in GUIDES:
         write(f'guide/{g[0]}/index.html', guide(g))
     urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [f'{BASE}guide/{g[0]}/' for g in GUIDES] + [BASE + p for p in ('privacy.html', 'terms.html', 'about.html')]
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{DATE}</lastmod></url>\n' for u in urls) + '</urlset>\n')
-    write('manifest.webmanifest', json.dumps({'name': 'VidGrab Web', 'short_name': 'VidGrab', 'description': L['en']['desc'], 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#07131c', 'theme_color': '#07131c', 'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}], 'share_target': {'action': './', 'method': 'GET', 'params': {'title': 'title', 'text': 'text', 'url': 'url'}}}, indent=1))
+    write('manifest.webmanifest', json.dumps({'name': 'VidGrab Web', 'short_name': 'VidGrab', 'description': L['en']['desc'] + ' Also text and subtitles, translation, WhatsApp status parts, ZIP, GIF and profile reports.', 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#07131c', 'theme_color': '#07131c', 'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}], 'share_target': {'action': './', 'method': 'GET', 'params': {'title': 'title', 'text': 'text', 'url': 'url'}}}, indent=1))
     write('.nojekyll', '')
     print('built', len(L), 'languages')

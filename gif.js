@@ -118,7 +118,19 @@ async function gifPanel(card, name, urls, again, b) {
     download(pic, `${name}-sticker.webp`);
     stick.textContent = T.wsticker + ' ✓'; say(T.saved); hearts(stick);
   });
-  saves.append(make, stick);
+  // The chosen moment as a picture, in the full size of the video.
+  const shot = el('button', 'save', T.wframe);
+  shot.type = 'button';
+  shot.addEventListener('click', async () => {
+    await seek(+r.value);
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    const pic = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .95));
+    if (!pic) { say(T.err_save, true); return; }
+    download(pic, `${name}-${(+r.value).toFixed(1).replace('.', '_')}s.jpg`);
+    shot.textContent = T.wframe + ' ✓'; say(T.saved); hearts(shot);
+  });
+  saves.append(make, stick, shot);
   box.append(view, row, lens, saves);
   main.querySelector('.extra').after(box);
   show();
