@@ -41,9 +41,10 @@ APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&ref
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
 MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
-SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Facebook': 'https://www.facebook.com/profile.php?id=61598402515198', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
+SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Facebook': 'https://www.facebook.com/profile.php?id=61598402515198', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/', 'Threads': 'https://www.threads.com/@khalidmustafatech', 'GitHub': 'https://github.com/masterabdullahkhalid-oss'}
+EVERYWHERE = {**SOCIAL, 'TikTok': 'https://www.tiktok.com/@khalidmustafatech'}  # TikTok only on the apps page, never on the tool pages
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 53
+V = 54
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -370,7 +371,7 @@ def apps_page(c):
     live = [a for a in APPS_PAGE if a['s'] == 'live']
     svg = lambda d: f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg>'
     prom = ''.join(f'<li>{svg(d)}<b>{x["p%d" % n]}</b><span>{x["p%dt" % n]}</span></li>' for n, d in enumerate(apps_words.PROM, 1))
-    so = ''.join(f'<a href="{SOCIAL[n]}" rel="me noopener" target="_blank" style="--s:{col}">{svg(d)}{n}</a>' for n, col, d in apps_words.SOCIALS)
+    so = ''.join(f'<a href="{EVERYWHERE[n]}" rel="me noopener" target="_blank" style="--s:{col}">{svg(d)}{n}</a>' for n, col, d in apps_words.SOCIALS)
     alts = ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{apps_home(k)}">' for k in apps_words.W) + f'<link rel="alternate" hreflang="x-default" href="{BASE}apps/">'
     langs = ''.join(f'<span>{v[-1]}</span>' if k == c else f'<a href="{root}{apps_home(k)}" hreflang="{k}" lang="{k}">{v[-1]}</a>' for k, v in apps_words.W.items())
     schema = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': t['title'], 'url': url, 'inLanguage': c, 'author': {'@type': 'Person', 'name': 'Khalid Mustafa', 'url': SITE + 'about.html'}, 'hasPart': [{'@type': 'MobileApplication', 'name': a['n'], 'operatingSystem': 'Android', 'url': 'https://play.google.com/store/apps/details?id=' + a['p']} for a in live]}
