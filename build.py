@@ -41,7 +41,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 46
+V = 47
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -215,7 +215,7 @@ def banner(c, root):
     """Our own app. On a phone it stands right above the link box, on a computer under the picture on the right.
     GoatCounter counts a tap by the data- attribute."""
     line, install, free = HERO[c]
-    return f'<a class="getapp" href="{e(APP_PLAY)}hero" target="_blank" rel="noopener" data-goatcounter-click="app-tap-hero-vidgrab"><span class="ico"><img src="{root}icon-192.png" alt="" width="84" height="84"><i>{e(free)}</i></span><span class="what"><b><bdi>VidGrab App</bdi></b><small>{e(line)}</small></span><strong>{STORE}{e(install)}</strong></a>'
+    return f'<a class="getapp" href="{e(APP_PLAY)}hero" target="_blank" rel="noopener" data-goatcounter-click="app-tap-hero-vidgrab"><span class="ico"><img src="{root}icon-192.webp" alt="" width="84" height="84"><i>{e(free)}</i></span><span class="what"><b><bdi>VidGrab App</bdi></b><small>{e(line)}</small></span><strong>{STORE}{e(install)}</strong></a>'
 
 
 APPS_PAGE = json.loads((ROOT / 'apps_data.json').read_text('utf-8'))
