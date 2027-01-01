@@ -82,3 +82,15 @@ footer .wrap>a,footer .tl a{display:inline-block;padding:7px 2px}@media(max-widt
 .failed .again+.again{margin-inline-start:8px}
 /* The round box shows the focus; a second, square frame inside it is not needed. */
 #links:focus,#links:focus-visible{outline:none;box-shadow:none}
+/* More apps in the top bar: a dark pill with the number of live apps, waves twice after loading */
+header .top.all{position:relative;background:#14121f;color:#fff;border-radius:99px;padding-inline:15px 9px;gap:8px;box-shadow:0 6px 16px rgba(20,18,31,.28);transition:transform .2s;animation:callme 1s 1.2s ease-in-out 2}header .top.all:hover{transform:translateY(-2px) scale(1.03)}
+header .all i{display:grid;place-items:center;min-width:26px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:99px;background:#ffd43f;color:#14121f;font-style:normal;font-size:13px;font-weight:900}
+header .all svg{animation:gridturn 1s 1.2s ease-in-out 2}@keyframes callme{0%,100%{transform:none}30%{transform:scale(1.08)}60%{transform:scale(.97)}}@keyframes gridturn{50%{transform:rotate(90deg)}100%{transform:rotate(180deg)}}
+@media(max-width:560px){header .top.all{padding-inline:9px;min-width:44px;justify-content:center}header .all i{position:absolute;top:-5px;inset-inline-end:-5px;min-width:22px;height:20px;padding:0 4px;font-size:11.5px;box-shadow:0 0 0 2px var(--sky)}}
+/* computer: a large phone with the app card as a bar right under it, same centre line, nothing covered */
+@media(min-width:940px){.side{justify-content:center;gap:10px}.side .phone{width:auto;height:400px;aspect-ratio:330/430;margin:-10px 0 0}
+.side .getapp{width:100%;max-width:none;margin:0;padding:11px 13px;grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px;border-radius:24px;box-sizing:border-box}.side .getapp .ico{grid-row:1;grid-column:1;width:66px;height:66px}.side .getapp .ico i{font-size:11px;padding:1px 8px;bottom:-6px}.side .getapp .what{grid-row:1;grid-column:2;min-width:0}.side .getapp strong{grid-row:1;grid-column:3;padding:8px 13px;font-size:15px}
+.side .getapp .what b{font-size:17px;line-height:1.15}.side .getapp .what small{font-size:12.5px;line-height:1.25;display:block}}
+@media(min-width:1200px){.hero{grid-template-columns:minmax(0,1fr) 366px;column-gap:36px}}
+@media(prefers-reduced-motion:reduce){header .top.all,header .all svg{animation:none}}
+@media(min-width:940px) and (max-width:1199px){.side .getapp{column-gap:10px;padding-inline:11px}.side .getapp .ico{width:58px;height:58px}:is(:lang(el),:lang(ja),:lang(ru),:lang(uk),:lang(de)) .side .getapp strong{padding-inline:11px}:is(:lang(el),:lang(ja),:lang(ru),:lang(uk),:lang(de)) .side .getapp strong svg{display:none}}

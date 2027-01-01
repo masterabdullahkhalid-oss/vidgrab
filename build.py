@@ -43,7 +43,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 48
+V = 49
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -248,7 +248,7 @@ def bar(c, home, root, app_page=''):
     t = L[c]
     lang = f'<a class="top" href="#langs">{icon("globe")}{t["name"]}</a>' if app_page else ''
     app = f'<a class="top droid" href="{app_page}">{e(t["app_h"])}</a>' if app_page else ''
-    return f'<header><div class="wrap"><a class="brand" href="{home}"><img src="{root}logo.webp" alt="" width="40" height="40">VidGrab</a><a class="top all" href="{root}{apps_home(c)}">{icon("grid")}<span>{e(apps_words.LINK[c][0])}</span></a>{app}{lang}<button class="top" id="theme" type="button" aria-label="{e(t["u"][11])}">{icon("sun", "sun")}{icon("moon", "moon")}</button></div></header>'
+    return f'<header><div class="wrap"><a class="brand" href="{home}"><img src="{root}logo.webp" alt="" width="40" height="40">VidGrab</a><a class="top all" href="{root}{apps_home(c)}">{icon("grid")}<span>{e(apps_words.LINK[c][0])}</span><i aria-hidden="true">{sum(a["s"] == "live" for a in APPS_PAGE)}</i></a>{app}{lang}<button class="top" id="theme" type="button" aria-label="{e(t["u"][11])}">{icon("sun", "sun")}{icon("moon", "moon")}</button></div></header>'
 
 
 def reads(c, root, skip=''):
