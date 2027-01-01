@@ -18,6 +18,7 @@ from more_words import MORE, GUIDES4
 from caption_words import CAPS
 from notice_words import NOTICE
 from app_words import APPS, FIRST, OURS
+from hero_words import HERO
 from newtools import NEW as TOOLS_NEW
 from more import NEW, ORDER, P, X
 from score import S
@@ -37,7 +38,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 28
+V = 29
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
@@ -190,6 +191,21 @@ AD = f'''<aside class="ad" aria-label="Advertisement"><small>Advertisement</smal
 ''' if ADS else ''  # one place, far from the save buttons
 
 
+def first(s):
+    """The first sentence only: the top of the home page stays short, so the link box is on the first screen."""
+    return re.match(r'.*?(?:\. |[।۔。]|MP3 (?=ฟรี)|$)', s).group().strip()
+
+
+STORE = '<svg class="store" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.500 14 12 4 21.500z" fill="#00a8e8"/><path d="M4 2.500 17.500 9 14 12z" fill="#00c76a"/><path d="M4 21.500 17.500 15 14 12z" fill="#f0384a"/><path d="M17.500 9 22 12l-4.500 3L14 12z" fill="#ffc400"/></svg>'
+
+
+def banner(c, root):
+    """Our own app. On a phone it stands right above the link box, on a computer under the picture on the right.
+    GoatCounter counts a tap by the data- attribute."""
+    line, install, free = HERO[c]
+    return f'<a class="getapp" href="{e(APP_PLAY)}hero" target="_blank" rel="noopener" data-goatcounter-click="app-tap-hero-vidgrab"><span class="ico"><img src="{root}icon-192.png" alt="" width="84" height="84"><i>{e(free)}</i></span><span class="what"><b><bdi>VidGrab App</bdi></b><small>{e(line)}</small></span><strong>{STORE}{e(install)}</strong></a>'
+
+
 def bar(c, home, root, app_page=''):
     """The top line of every page."""
     t = L[c]
@@ -249,9 +265,9 @@ def page(c, end=''):
 {bar(c, root + folder(c), root, app_page)}
 <main>
 <div class="band"><div class="wrap hero">
-<div class="say"><h1>{e(h1)}{'' if end else f' <span>{e(hot)}</span>'}</h1><p class="sub">{e(t['sub'])}</p></div>
-{PHONE}
-<div class="desk">{PAL}<nav class="tabs" aria-label="TikTok">{tabs}</nav>
+<div class="say"><h1>{e(h1)}{'' if end else f' <span>{e(hot)}</span>'}</h1><p class="sub">{e(t['sub'] if end else first(t['sub']))}</p></div>
+<div class="side">{PHONE}{banner(c, root)}</div>
+<div class="desk"><div class="perch">{banner(c, root)}{PAL}</div><nav class="tabs" aria-label="TikTok">{tabs}</nav>
 <form id="form"><label class="sr" for="links">{e(t['label'])}</label>
 <div class="box"><textarea id="links" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" placeholder="{e(t['label'])}"></textarea><button id="paste" type="button">{icon('paste')}{e(t['paste'])}</button></div>
 <button id="go">{icon('score' if end == 'viral-score/' else 'go')}{e(t['s']['tab'] if end == 'viral-score/' else t['go'])}</button>
@@ -385,7 +401,7 @@ PRIVACY = f'''
 <p>Effective 31 December 2026. This page is about VidGrab Web. The Android app has <a href="{SITE}privacy/vidgrab.html">its own policy</a>.</p>
 <h2>What happens to your link</h2>
 <p>VidGrab Web runs in your browser. We have no server and no account system{"" if ADS else " and no ads on this page"}, and we do not receive or keep your links or files.</p>
-<ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page, and <b>Cloudflare</b> delivers it and protects it from attacks. Both receive your IP address and ordinary browser details, as any web host does.</li><li><b>GoatCounter (goatcounter.com)</b> counts visits for us: the page address, the page you came from, your country, browser and screen size. It sets no cookies and does not receive the links you enter.</li><li><b>jsDelivr and Hugging Face</b> deliver the speech reader the first time you use “What is said”. They receive your IP address, never the video or its words.</li><li><b>Google Translate</b> receives the text only if you choose to open it there.</li></ul>
+<ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page, and <b>Cloudflare</b> delivers it and protects it from attacks. Both receive your IP address and ordinary browser details, as any web host does.</li><li><b>GoatCounter (goatcounter.com)</b> counts visits for us: the page address, the page you came from, your country, browser and screen size. It also counts taps on the banner of our own app. It sets no cookies and does not receive the links you enter.</li><li><b>jsDelivr and Hugging Face</b> deliver the speech reader the first time you use “What is said”. They receive your IP address, never the video or its words.</li><li><b>Google Translate</b> receives the text only if you choose to open it there.</li></ul>
 <p>The Google Play links on this page carry a tag that says the visit came from here. These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
 {ADS_TEXT}<h2>What stays on your device</h2>
 <p>The page remembers your choice of light or dark and the last twelve posts you saved, so that you can open them again. This list is kept only in your browser and is not sent to us. The Clear button beside the list removes it. Ringtones are cut and videos of photo posts, scores and battles are made inside your browser, and the code for opening a video on your phone is drawn there too.</p>
