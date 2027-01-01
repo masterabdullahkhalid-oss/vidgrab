@@ -39,7 +39,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 32
+V = 33
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -72,6 +72,9 @@ ICON = {'story': 'M12 8.500v7M8.500 12h7M12 3a9 9 0 1 1-6.400 2.600', 'paste': '
 # Grabby, who sits on the link box, and the phone beside the heading on wide screens.
 PAL = '''<svg class="pal" viewBox="0 0 120 104" aria-hidden="true"><g class="hop"><path class="arm l" d="M24 66C10 62 8 50 12 42"/><path class="arm r" d="M96 66c14-4 16-16 12-24"/><path class="body" d="M60 12c5 0 9 3 12 7l22 36c9 15 0 35-18 35H44C26 90 17 70 26 55l22-36c3-4 7-7 12-7z"/><ellipse class="cheek" cx="38" cy="69" rx="6" ry="4"/><ellipse class="cheek" cx="82" cy="69" rx="6" ry="4"/><g class="eyes"><circle cx="47" cy="56" r="9"/><circle cx="73" cy="56" r="9"/><g class="pupils"><circle cx="48" cy="57" r="4.600"/><circle cx="74" cy="57" r="4.600"/></g></g><path class="grin" d="M50 71q10 10 20 0"/><path class="laugh" d="M48 69h24q-2 14-12 14T48 69z"/></g><path class="feet" d="M44 90v8M76 90v8"/></svg>'''
 PHONE = '''<svg class="phone" viewBox="0 0 330 430" aria-hidden="true"><g transform="rotate(5 165 210)"><rect class="case" x="66" y="16" width="204" height="396" rx="34"/><clipPath id="scr"><rect x="76" y="26" width="184" height="376" rx="25"/></clipPath><g clip-path="url(#scr)"><path fill="#ff5d7d" d="M70 20h200v390H70z"/><circle class="sun1" cx="168" cy="196" r="62" fill="#ffd43f"/><path fill="#7a2bd0" d="M70 250q50-56 100-10t100-24v190H70z"/><path fill="#2a1466" d="M70 306q60-46 110-8t90-14v130H70z"/><g class="dance"><circle cx="164" cy="236" r="20" fill="#fff"/><path d="M164 258v52M164 270l-32-24M164 270l34-30M164 310l-20 42M164 310l24 40" stroke="#fff" stroke-width="15" stroke-linecap="round" fill="none"/></g><g fill="#fff"><path class="beat" transform="translate(222 252)" d="M12 21S2 14.500 2 8a5.500 5.500 0 0 1 10-3 5.500 5.500 0 0 1 10 3c0 6.500-10 13-10 13z"/><path transform="translate(224 296)" d="M2 3h18v13H10l-5 5v-5H2z"/><path d="M92 368h92v8H92zM92 383h62v8H92z" opacity=".9"/></g></g></g><g class="tag t1"><rect x="14" y="70" width="98" height="46" rx="15" fill="#fff"/><text x="63" y="101">MP4</text></g><g class="tag t2"><rect x="224" y="118" width="98" height="46" rx="15" fill="#14121f"/><text x="273" y="149" fill="#fff">MP3</text></g><g class="tag t3"><rect x="4" y="286" width="84" height="46" rx="15" fill="#e5134a"/><text x="46" y="317" fill="#fff">HD</text></g></svg>'''
+DEV = ['<svg viewBox="0 0 96 64" aria-hidden="true"><rect x="33" y="3" width="30" height="58" rx="7"/><path class="fall" d="M48 18v18m-7-7 7 7 7-7"/><path d="M42 50h12"/></svg>',
+       '<svg viewBox="0 0 96 64" aria-hidden="true"><rect x="10" y="7" width="40" height="52" rx="7"/><rect x="60" y="19" width="22" height="40" rx="6"/><path class="fall" d="M30 20v16m-6-6 6 6 6-6"/></svg>',
+       '<svg viewBox="0 0 96 64" aria-hidden="true"><rect x="18" y="6" width="60" height="40" rx="6"/><path d="M8 56h80"/><path class="fall" d="M48 15v16m-7-7 7 7 7-7"/></svg>']
 icon = lambda k, c='': f'<svg viewBox="0 0 24 24" aria-hidden="true"{c and f' class="{c}"'}><path d="{ICON[k]}"/></svg>'
 L = {
  'en': dict(name='English', tip='Use VidGrab in English',
@@ -164,7 +167,7 @@ THEME_JS = ("(function(d){try{var t=localStorage.vgTheme;if(t)d.dataset.theme=t}
 CSP = "default-src 'none'; script-src 'self' https://gc.zgo.at https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-" + base64.b64encode(hashlib.sha256(THEME_JS.encode()).digest()).decode() + "'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src https: blob:; connect-src https:; manifest-src 'self'; worker-src 'self' blob:; frame-src https://www.tiktok.com; base-uri 'none'; form-action 'self'"
 # Google's ad code comes from many addresses and writes scripts into the page, so a page with ads needs this wider rule.
 CSP_ADS = "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; style-src 'self' 'unsafe-inline' https:; font-src https: data:; img-src 'self' https: data: blob:; media-src https: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self' blob:; frame-src https:; object-src 'none'; base-uri 'none'; form-action 'self' https:"
-CSS = re.sub(r'\s*([{};,>])\s*', r'\1', re.sub(r'/\*.*?\*/|\n', '', (ROOT / 'style.css').read_text('utf-8'))).replace(';}', '}')
+CSS = re.sub(r'\s*([{};,>])\s*', r'\1', re.sub(r'/\*.*?\*/|\n', '', ((ROOT / 'style.css').read_text('utf-8') + (ROOT / 'motion.css').read_text('utf-8')))).replace(';}', '}')
 AD_CSS = '.ad{height:0;margin:0;overflow:hidden;visibility:hidden;text-align:center}.ad.full{height:auto;margin:60px 0;visibility:visible}.ad small{display:block;margin-bottom:6px;font-size:12.5px;color:var(--muted)}.ad ins{display:block;width:100%}'
 js = lambda d: json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
 folder = lambda c: {'en': '', 'ur-Latn': 'roman-urdu/', 'zh-Hant': 'zh-tw/'}.get(c, c + '/')
@@ -264,7 +267,7 @@ def page(c, end=''):
         schema.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]})
     app_page = SITE + ('detail/vidgrab.html' if c not in APP_PAGES else f'vidgrab/{c}.html')
     guides = reads(c, root)
-    dareme = '' if end == 'viral-score/' else f'<a class="dareme" href="{root}{folder(c)}viral-score/"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="75 100"/><circle class="fill" cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="69 100"/><text x="60" y="74">92</text></svg><span><b>{e(t["s"]["r"][1])}</b>{e(t["s"]["r"][3])}</span></a>\n'
+    dareme = '' if end == 'viral-score/' else f'<a class="dareme" href="{root}{folder(c)}viral-score/"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="75 100"/><circle class="fill" cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="69 100"/><text x="60" y="74">92</text></svg><span><b>{e(t["s"]["r"][1])}</b>{e(t["s"]["r"][3])}</span>{PAL}</a>\n'
     why = ''.join(f'<li>{icon(i)}<h3>{e(a)}</h3><p>{e(b)}</p></li>' for i, (a, b) in zip(('shield', 'play', 'ring', 'copy', 'list', 'phone'), t['why']))
     return head(c, t['title'], t['desc'], url, root, alts, TOOLS[end], ads=end != 'viral-score/') + f'''
 <script type="application/ld+json">{js(schema)}</script>
@@ -289,11 +292,11 @@ def page(c, end=''):
 <div class="tools"><button id="add" type="button" hidden>{e(t['add'])}</button><button id="share" type="button">{e(t['share'])}</button></div>
 <section><h2>{e(t['how'])}</h2><ol class="steps">{''.join(f'<li><span>{e(x)}</span></li>' for x in t['steps'])}</ol></section>
 {news(c, root) if end == '' else ''}{dareme}<section><h2>{e(t['why_h'])}</h2><ul class="why6">{why}</ul></section>
-{ad(c, 0, end)}<section><h2>{e(t['dev_h'])}</h2><div class="devices">{''.join(f'<div><h3>{e(a)}</h3><p>{e(b)}</p></div>' for a, b in t['dev'])}</div></section>
+{ad(c, 0, end)}<section><h2>{e(t['dev_h'])}</h2><div class="devices">{''.join(f'<div>{DEV[k]}<h3>{e(a)}</h3><p>{e(b)}</p></div>' for k, (a, b) in enumerate(t['dev']))}</div></section>
 <section class="faq"><h2>{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}</section>
 {ad(c, 1, end)}<section><h2>{e(t['know_h'])}</h2><ul class="know">{''.join(f'<li>{e(x)}</li>' for x in t['know'])}</ul></section>
 {f'<section><h2>{READS[c]}</h2><ul class="reads">{guides}</ul></section>' if guides else ''}
-<section class="app"><img src="{root}logo.webp" alt="" width="84" height="84" loading="lazy"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}page">{e(t['app_b'])}</a></div></section>
+<section class="app"><img src="{root}logo.webp" alt="" width="84" height="84" loading="lazy"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}page">{e(t['app_b'])}</a></div>{PHONE.replace('id="scr"', 'id="scr2"').replace('#scr)', '#scr2)')}</section>
 {ours(c, root, end)}<section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section>
 </div></main>
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
@@ -319,14 +322,27 @@ READS = {'en': 'Helpful guides', 'ur-Latn': 'Tafseeli tareeqa', 'hi': 'काम
 NEW_GUIDES = {'en': ['tiktok-video-to-text', 'translate-tiktok-caption', 'tiktok-video-for-whatsapp-status', '', 'tiktok-video-to-gif-sticker'],
               'es': ['tiktok-video-a-texto'], 'pt': ['', '', 'video-tiktok-para-estado-whatsapp'], 'id': ['video-tiktok-ke-teks'],
               'hi': ['tiktok-video-ka-text-kaise-nikale'], 'ur-Latn': ['', '', 'tiktok-video-whatsapp-status-mein']}
+DEMO = (  # a small moving picture for each new tool, drawn in CSS
+    '<div class="demo talk"><i></i><i></i><i></i><i></i><i></i><u></u><u></u></div>',
+    '<div class="demo swap"><i>Hello</i><i>سلام</i><i>Hola</i></div>',
+    '<div class="demo parts"><i>15</i><i>15</i><i>15</i><i>15</i></div>',
+    '<div class="demo zip"><i></i><i></i><i></i><u>ZIP</u></div>',
+    f'<div class="demo gif">{PAL}<u>GIF</u></div>',
+    '<div class="demo days"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>')
+
+
 def news(c, root):
     h, *items = TOOLS_NEW[c]
     links = NEW_GUIDES.get(c, [])
-    r = MORE[c][0]; cut = re.search('[:：]', r).start()
-    report = f'<li><b>{e(r[:cut].strip())}</b>{e(r[cut:])} <a href="{root}{folder(c)}viral-score/" aria-label="{e(r[:cut].strip())}">{"&larr;" if c in RTL else "&rarr;"}</a></li>'
-    li = ''.join(f'<li><b>{e(x.split(":", 1)[0].split("：", 1)[0])}</b>{e(x[len(x.split(":", 1)[0].split("：", 1)[0]):])}'
-                 + (f' <a href="{root}guide/{links[i]}/" aria-label="{e(x.split(":", 1)[0])}">{"&larr;" if c in RTL else "&rarr;"}</a>' if i < len(links) and links[i] else '') + '</li>' for i, x in enumerate(items))
-    return f'<section class="news"><h2>{e(h)}</h2><ul class="know">{li}{report}</ul></section>\n'
+    rows = [(x, f'{root}guide/{links[i]}/' if i < len(links) and links[i] else '') for i, x in enumerate(items)] + [(MORE[c][0], f'{root}{folder(c)}viral-score/')]
+    out = ''
+    for demo, (x, url) in zip(DEMO, rows):
+        name, text = (y.strip() for y in re.split('[:：]', x, maxsplit=1))
+        text = text[:1].upper() + text[1:]
+        inner = f'{demo}<h3>{e(name)}</h3><p>{e(text)}</p>'
+        out += f'<li><a href="{url}">{inner}</a></li>' if url else f'<li><div>{inner}</div></li>'
+    return f'<section class="news"><h2>{e(h)}</h2><ul class="feat">{out}</ul></section>\n'
+
 
 def guide(g):
     slug, c, title, desc, h1, lead, secs, button, tool = g
