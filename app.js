@@ -186,12 +186,18 @@ function addresses(d) {
 
 // After a save, show the Android app once under that video. It cannot be installed on an iPhone or iPad.
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function countGift() {
+  const a = list.querySelector('.gift');
+  a?.addEventListener('click', () => window.goatcounter?.count?.({ path: 'to-apps-after-save', event: true }));
+}
 function offerApp(card) {
   if (!card || list.querySelector('.promo')) return;
   const promo = $('promo').content.cloneNode(true);
   if (isApple) promo.querySelector('.promo').replaceChildren(promo.querySelector('.tell'));
   promo.querySelector('.tell').addEventListener('click', tellFriend);
   card.after(promo);
+  // The other apps, as a second card. They are for Android, so not on an iPhone or iPad.
+  if (!isApple) { list.querySelector('.promo').after($('gift').content.cloneNode(true)); countGift(); }
 }
 
 // iPhone and iPad: the share sheet has Save Video / Save Image, which puts the file straight in Photos.

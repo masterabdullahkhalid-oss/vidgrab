@@ -27,6 +27,7 @@ from story import STORY
 from words import WORDS
 from langs4 import BY5, NEW5, PHOTOS5, VS5
 from langs import BY2, NEW2, PHOTOS2, SEARCHED
+import apps_words
 from langs2 import BY3, NEW3, PHOTOS3
 from langs3 import BY4, NEW4, PHOTOS4
 
@@ -39,7 +40,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 33
+V = 38
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -66,7 +67,7 @@ PHOTOS = {'en': 'Save to Photos', 'id': 'Simpan ke Foto', 'ms': 'Simpan ke Foto'
 BY = {'en': 'Made by', 'id': 'Dibuat oleh', 'ms': 'Dibuat oleh', 'pt': 'Feito por', 'es': 'Hecho por', 'fr': 'Créé par', 'de': 'Entwickelt von', 'tr': 'Hazırlayan', 'ar': 'من تطوير', 'hi': 'निर्माता', 'bn': 'তৈরি করেছে', 'ur': 'تیار کردہ', 'fil': 'Gawa ng', 'th': 'พัฒนาโดย', 'vi': 'Phát triển bởi', 'ur-Latn': 'Banane wale'}
 ICON = {'story': 'M12 8.500v7M8.500 12h7M12 3a9 9 0 1 1-6.400 2.600', 'paste': 'M9 4h6v3H9zM15 5h3v15H6V5h3', 'go': 'M12 4v11m-5-5 5 5 5-5M5 20h14', 'tell': 'M4 13v7h16v-7M12 3v12M8 7l4-4 4 4',
         'video': 'M4 6h11v12H4zM15 10l5-3v10l-5-3', 'sound': 'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z', 'photo': 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01', 'ring': 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
-        'sun': 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', 'moon': 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z', 'globe': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
+        'grid': 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', 'sun': 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', 'moon': 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z', 'globe': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
         'check': 'M5 12.5l4.5 4.5L19 7.5', 'heart': 'M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z', 'play': 'M7 4.5v15l12-7.5z', 'shield': 'M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6zM8.500 12l2.500 2.500 4.500-5', 'copy': 'M9 9h11v11H9zM5 15H4V4h11v1', 'list': 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', 'phone': 'M7 3h10v18H7zM11 18h2',
         'score': 'M12 3c1 4 6 5.500 6 11a6 6 0 0 1-12 0c0-2.500 1.500-4 2.500-5.500.5 1.500 1 2 2 2.500C10 8 10.500 5.500 12 3z'}
 # Grabby, who sits on the link box, and the phone beside the heading on wide screens.
@@ -216,12 +217,24 @@ def banner(c, root):
     return f'<a class="getapp" href="{e(APP_PLAY)}hero" target="_blank" rel="noopener" data-goatcounter-click="app-tap-hero-vidgrab"><span class="ico"><img src="{root}icon-192.png" alt="" width="84" height="84"><i>{e(free)}</i></span><span class="what"><b><bdi>VidGrab App</bdi></b><small>{e(line)}</small></span><strong>{STORE}{e(install)}</strong></a>'
 
 
+APPS_PAGE = json.loads((ROOT / 'apps_data.json').read_text('utf-8'))
+apps_home = lambda c: (folder(c) if c in apps_words.W else '') + 'apps/'
+
+
+def gift(c, root, saved=False):
+    """Grabby and some of our apps: the way to the page with all of them."""
+    more, line, button = apps_words.LINK[c]
+    line = line if saved else f'{more}: Khalid Mustafa Tech'
+    pics = ''.join(f'<img src="{root}apps/i/{p}.webp" alt="" width="44" height="44" loading="lazy">' for p in ('com.ledgerx360', 'com.kmtech.watersort', 'com.km.videosplitter360', 'com.kmtech.keeplock'))
+    return f'<a class="gift" href="{root}{apps_home(c)}" data-goatcounter-click="to-apps"><span class="jug">{pics}{PAL}</span><span><b>{{line}}</b><em>{e(button)}</em></span></a>'.replace('{line}', e(line))
+
+
 def bar(c, home, root, app_page=''):
     """The top line of every page."""
     t = L[c]
     lang = f'<a class="top" href="#langs">{icon("globe")}{t["name"]}</a>' if app_page else ''
     app = f'<a class="top droid" href="{app_page}">{e(t["app_h"])}</a>' if app_page else ''
-    return f'<header><div class="wrap"><a class="brand" href="{home}"><img src="{root}logo.webp" alt="" width="40" height="40">VidGrab</a>{app}{lang}<button class="top" id="theme" type="button" aria-label="{e(t["u"][11])}">{icon("sun", "sun")}{icon("moon", "moon")}</button></div></header>'
+    return f'<header><div class="wrap"><a class="brand" href="{home}"><img src="{root}logo.webp" alt="" width="40" height="40">VidGrab</a><a class="top all" href="{root}{apps_home(c)}">{icon("grid")}<span>{e(apps_words.LINK[c][0])}</span></a>{app}{lang}<button class="top" id="theme" type="button" aria-label="{e(t["u"][11])}">{icon("sun", "sun")}{icon("moon", "moon")}</button></div></header>'
 
 
 def reads(c, root, skip=''):
@@ -301,7 +314,7 @@ def page(c, end=''):
 </div></main>
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a><br>{FOLLOW}<p class="notice">{e(NOTICE[c][0])} {e(t['rights'])} {e(NOTICE[c][1])} <a href="{root}privacy.html#copyright" hreflang="en">{e(NOTICE[c][2])}</a></p></div></footer>
-<template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
+<template id="gift"><li>{gift(c, root, True)}</li></template><template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
 <script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5 + KEYS6, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c] + MORE[c][1:] + CAPS[c])) | {'err_fail': ui[KEYS.index('err_fail')] + ' ' + NOTICE[c][0]})}</script>
 <script src="{root}app.js?v={V}"></script>{f'<script src="{root}ads.js?v={V}" defer></script>' if ADS and end != "viral-score/" else ""}
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -312,7 +325,7 @@ def page(c, end=''):
 def ours(c, root, end='', place=''):
     """Our own apps that fit this page. The source tag tells Play Console which page an install came from."""
     li = ''.join(f'<li><a href="https://play.google.com/store/apps/details?id={OURS[i][2]}&amp;referrer=utm_source%3Dvidgrab_web%26utm_medium%3D{place or end.strip("/") or "home"}_apps"><img src="{root}app-{OURS[i][0]}.webp" alt="" width="52" height="52" loading="lazy"><b><bdi>{e(OURS[i][1])}</bdi><span>{e(APPS[c][i + 1])}</span></b></a></li>' for i in FIRST[end])
-    return f'<section class="ours"><h2>{e(APPS[c][0])}</h2><ul class="reads">{li}</ul></section>\n'
+    return f'<section class="ours"><h2>{e(APPS[c][0])}</h2><ul class="reads">{li}</ul></section>\n<section>{gift(c, root)}</section>\n'
 
 
 READS = {'en': 'Helpful guides', 'ur-Latn': 'Tafseeli tareeqa', 'hi': 'काम की गाइड'} | READS2 | READS5
@@ -322,6 +335,51 @@ READS = {'en': 'Helpful guides', 'ur-Latn': 'Tafseeli tareeqa', 'hi': 'काम
 NEW_GUIDES = {'en': ['tiktok-video-to-text', 'translate-tiktok-caption', 'tiktok-video-for-whatsapp-status', '', 'tiktok-video-to-gif-sticker'],
               'es': ['tiktok-video-a-texto'], 'pt': ['', '', 'video-tiktok-para-estado-whatsapp'], 'id': ['video-tiktok-ke-teks'],
               'hi': ['tiktok-video-ka-text-kaise-nikale'], 'ur-Latn': ['', '', 'tiktok-video-whatsapp-status-mein']}
+def apps_page(c):
+    t = dict(zip(apps_words.KEYS, apps_words.W[c])); x = {k: e(v) for k, v in t.items()}
+    url, root = BASE + apps_home(c), '../' * apps_home(c).count('/')
+    key = {'id': 'in'}.get(c, c); pic = root + 'apps/i/'
+    words = lambda a: a['t'].get(key) or a['t']['en']
+    play = lambda a: f"https://play.google.com/store/apps/details?id={a['p']}&amp;referrer=utm_source%3Dvidgrab_web%26utm_medium%3Dmore_apps"
+    by = {a['p']: a for a in APPS_PAGE}
+    def big(p):
+        a = by[p]; l, _, chips = words(a); i, look, art = apps_words.ART[p]
+        return f'<a class="k" data-p="{p}" href="{play(a)}" target="_blank" rel="noopener" style="{look}"><div class="in"><div class="t"><img class="i" src="{pic}{p}.webp" alt=""><b><bdi>{e(a["n"])}</bdi></b><p>{e(l)}</p><div class="ch">{"".join(f"<span>{e(y)}</span>" for y in chips)}</div></div>{art.replace("@", pic)}<em>{STORE}{x["install"]}</em><u></u></div></a>'
+    def small(a):
+        ok = a['s'] == 'live'; tag = f'a href="{play(a)}" target="_blank" rel="noopener"' if ok else 'div'
+        return f'<{tag} class="s" data-p="{a["p"]}" style="--ac:{a["c"]}"><img src="{pic}{a["i"]}" alt="" loading="lazy"><span><b><bdi>{e(a["n"])}</bdi></b>{e(words(a)[0])}</span><em>{x["install"] if ok else x["soon"]}</em></{tag.split()[0]}>'
+    secs = ''.join(f'<section id="g{g}"><div class="sh"><h2>{x[f"g{g}"]}</h2><p>{x[f"g{g}p"]}</p></div><div class="bg">{"".join(big(p) for p in apps_words.ART if apps_words.ART[p][0] == g)}</div><div class="sg">{"".join(small(a) for a in APPS_PAGE if a["g"] == g and a["s"] == "live" and not a["big"])}</div></section>' for g in range(3))
+    soon = ''.join(small(a) for a in APPS_PAGE if a['s'] == 'soon')
+    live = [a for a in APPS_PAGE if a['s'] == 'live']
+    svg = lambda d: f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg>'
+    prom = ''.join(f'<li>{svg(d)}<b>{x["p%d" % n]}</b><span>{x["p%dt" % n]}</span></li>' for n, d in enumerate(apps_words.PROM, 1))
+    so = ''.join(f'<a href="{SOCIAL[n]}" rel="me noopener" target="_blank" style="--s:{col}">{svg(d)}{n}</a>' for n, col, d in apps_words.SOCIALS)
+    alts = ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{apps_home(k)}">' for k in apps_words.W) + f'<link rel="alternate" hreflang="x-default" href="{BASE}apps/">'
+    langs = ''.join(f'<span>{v[-1]}</span>' if k == c else f'<a href="{root}{apps_home(k)}" hreflang="{k}" lang="{k}">{v[-1]}</a>' for k, v in apps_words.W.items())
+    schema = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': t['title'], 'url': url, 'inLanguage': c, 'author': {'@type': 'Person', 'name': 'Khalid Mustafa', 'url': SITE + 'about.html'}, 'hasPart': [{'@type': 'MobileApplication', 'name': a['n'], 'operatingSystem': 'Android', 'url': 'https://play.google.com/store/apps/details?id=' + a['p']} for a in live]}
+    data = {'A': APPS_PAGE, 'T': {k: t[k] for k in ('install', 'soon', 'new', 'pause', 'play')}, 'lang': key, 'img': pic}
+    first = live[0]
+    return f'''<!doctype html>
+<html lang="{c}"{' dir="rtl"' if c in RTL else ''} data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{CSP}"><title>{x['title']}</title><meta name="description" content="{x['desc']}">
+<link rel="canonical" href="{url}">{alts}<meta name="theme-color" content="#060910"><meta name="referrer" content="no-referrer"><link rel="icon" href="{pic}km.webp">
+<meta property="og:type" content="website"><meta property="og:title" content="{x['title']}"><meta property="og:description" content="{x['desc']}"><meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}apps/og.jpg?v={V}"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="{root}apps/apps.css?v={V}"><script type="application/ld+json">{js(schema)}</script></head><body>
+<header><div class="wrap"><a class="brand" href="#top"><img src="{pic}km.webp" width="40" height="40" alt=""><bdi>Khalid Mustafa Tech</bdi></a><nav class="tn"><a href="#g0">{x['apps']}</a><a href="#g2">{x['games']}</a><a href="#me">{x['about']}</a></nav></div></header>
+<div class="stagebg" id="top"><div class="wrap ah"><div class="ahtxt"><div><h1>Khalid Mustafa&nbsp;Tech</h1><p class="tag">{x['tag']}</p><p>{x['intro']}</p></div><a class="now" href="{play(first)}" target="_blank" rel="noopener"><img src="{pic}{first['i']}" alt=""><span><b>{e(first['n'])}</b><i>{e(words(first)[0])}</i></span><em>{STORE}{x['install']}</em></a><div class="spinrow"><button class="spinb" type="button">{svg('M20 11a8 8 0 0 0-14.500-3.500L3 10M3 4v6h6M4 13a8 8 0 0 0 14.500 3.500L21 14M21 20v-6h-6')}{x['surprise']}</button></div></div>
+<div class="orb"><div class="beam"></div><div class="ring a"></div><div class="ring b"></div><div class="wave"></div><span class="av mid"><img src="{pic}khalid.webp" alt="Khalid Mustafa"></span><img class="held" src="{pic}{first['i']}" alt=""><button class="pz" type="button">II</button></div></div></div>
+<main class="wrap"><div class="count"><div><b data-n="live">{len(live)}</b><span>{x['live']}</span></div><div><b data-n="games">{sum(a['g'] == 2 for a in live)}</b><span>{x['ofgames']}</span></div><div><b data-n="web">9</b><span>{x['web']}</span></div></div>
+{secs}<section id="soon"><div class="sh"><h2>{x['soonh']}</h2><p>{x['soonp']}</p></div><div class="sg">{soon}</div></section>
+<ul class="prom">{prom}</ul>
+<section class="who" id="me"><div class="port"><span class="av"><img src="{pic}khalid.webp" alt="Khalid Mustafa" loading="lazy"></span></div><div class="wt"><h2>{x['who']}</h2><p>{x['whop']}</p><div class="so"><a href="mailto:{MAIL}" style="--s:#5ce3ee">{svg('M4 6h16v12H4zM4 7l8 6 8-6')}{MAIL}</a>{so}</div><a class="again" href="{root}{folder(c)}">{x['back']}</a></div></section></main>
+<footer class="kf"><div class="wrap"><img src="{pic}km.webp" width="32" height="32" alt=""><bdi>Khalid Mustafa Tech</bdi><nav class="tl">{langs}<a href="{root}privacy.html" hreflang="en">{e(L[c]['privacy'])}</a></nav></div></footer>
+<div id="hc" role="status"><div class="hh"><img alt=""><div><b></b><small></small></div></div><p></p><div class="ch"></div></div>
+<script type="application/json" id="data">{js(data)}</script><script src="{root}apps/apps.js?v={V}"></script>
+<script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
+'''
+
+
 DEMO = (  # a small moving picture for each new tool, drawn in CSS
     '<div class="demo talk"><i></i><i></i><i></i><i></i><i></i><u></u><u></u></div>',
     '<div class="demo swap"><i>Hello</i><i>سلام</i><i>Hola</i></div>',
@@ -428,6 +486,7 @@ PRIVACY = f'''
 <p>The Google Play links on this page carry a tag that says the visit came from here. These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
 {ADS_TEXT}<h2>What stays on your device</h2>
 <p>The page remembers your choice of light or dark and the last twelve posts you saved, so that you can open them again. This list is kept only in your browser and is not sent to us. The Clear button beside the list removes it. Ringtones are cut and videos of photo posts, scores and battles are made inside your browser, and the code for opening a video on your phone is drawn there too.</p>
+<p>The page with all our apps reads its list of apps and icons from GitHub (raw.githubusercontent.com and api.github.com), which receives your IP address and browser details.</p>
 <h2 id="copyright">Copyright</h2>
 <p>Videos belong to the people who made them. Save only your own videos or ones you have permission to keep, and follow TikTok’s terms and your local law. VidGrab does not host, copy or list any video, and it does not open private videos.</p>
 <p>If you hold rights in a work and have a concern about this page, write to <a href="mailto:{MAIL}">{MAIL}</a>.</p>
@@ -457,9 +516,11 @@ if __name__ == '__main__':
     write('404.html', head('en', 'Page not found | VidGrab', 'This page does not exist.', BASE, '/', '<meta name="robots" content="noindex">') + '\n</head><body>' + bar('en', '/', '/')
           + '<main class="wrap doc"><h1>This page does not exist</h1><p class="sub">The address may be old or mistyped. The tools are all here:</p><p style="margin:26px 0"><a class="install" href="/">Open VidGrab</a></p>'
           + '<nav class="langs" aria-label="Language">' + ''.join(f'<a href="/{folder(k)}" hreflang="{k}" lang="{k}">{v["name"]}</a>' for k, v in L.items()) + '</nav></main>' + FOOT.replace('href="./', 'href="/').replace('href="privacy', 'href="/privacy').replace('href="terms', 'href="/terms').replace('href="about', 'href="/about') + '\n</body></html>\n')
+    for c in apps_words.W:
+        write(apps_home(c) + 'index.html', apps_page(c))
     for g in GUIDES:
         write(f'guide/{g[0]}/index.html', guide(g))
-    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [f'{BASE}guide/{g[0]}/' for g in GUIDES] + [BASE + p for p in ('privacy.html', 'terms.html', 'about.html')]
+    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [f'{BASE}guide/{g[0]}/' for g in GUIDES] + [BASE + p for p in ('privacy.html', 'terms.html', 'about.html')] + [BASE + apps_home(c) for c in apps_words.W]
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{DATE}</lastmod></url>\n' for u in urls) + '</urlset>\n')
     write('manifest.webmanifest', json.dumps({'name': 'VidGrab Web', 'short_name': 'VidGrab', 'description': L['en']['desc'] + ' Also text and subtitles, translation, WhatsApp status parts, ZIP, GIF and profile reports.', 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#07131c', 'theme_color': '#07131c', 'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}], 'share_target': {'action': './', 'method': 'GET', 'params': {'title': 'title', 'text': 'text', 'url': 'url'}}}, indent=1))
     write('.nojekyll', '')
