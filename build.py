@@ -41,9 +41,9 @@ APP_PLAY = 'https://play.google.com/store/apps/details?id=com.kmtech.vidgrab&ref
 SITE = 'https://masterabdullahkhalid-oss.github.io/kmtech-apps-site/'
 MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
-SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
+SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Facebook': 'https://www.facebook.com/profile.php?id=61598402515198', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 52
+V = 53
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -288,11 +288,11 @@ def page(c, end=''):
     link = lambda k: root + folder(k) + end
     alts = '\n' + ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{folder(k)}{end}">' for k in L) + f'<link rel="alternate" hreflang="x-default" href="{BASE}{end}">'
     langs = ''.join(f'<span aria-current="page">{v["name"]}</span>' if k == c else f'<a href="{link(k)}" hreflang="{k}" lang="{k}" data-tip="{e(v["tip"])}">{v["name"]}</a>' for k, v in L.items())
-    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': h1 + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'browserRequirements': 'JavaScript', 'featureList': [a for a, _ in t['why']] + [x.split(':')[0].split('：')[0] for x in TOOLS_NEW[c][1:] + MORE[c][:1]], 'image': f'{BASE}icon-512.png', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE, 'sameAs': list(SOCIAL.values())}},
+    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': h1 + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': t['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'browserRequirements': 'JavaScript', 'featureList': [a for a, _ in t['why']] + [x.split(':')[0].split('：')[0] for x in TOOLS_NEW[c][1:] + MORE[c][:1]], 'image': f'{BASE}icon-512.png', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': BASE + 'apps/', 'sameAs': list(SOCIAL.values())}},
               {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]
     if end:
         schema.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]})
-    app_page = SITE + ('detail/vidgrab.html' if c not in APP_PAGES else f'vidgrab/{c}.html')
+    app_page = e(APP_PLAY) + 'menu'
     guides = reads(c, root)
     dareme = '' if end == 'viral-score/' else f'<a class="dareme" href="{root}{folder(c)}viral-score/"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="75 100"/><circle class="fill" cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="69 100"/><text x="60" y="74">92</text></svg><span><b>{e(t["s"]["r"][1])}</b>{e(t["s"]["r"][3])}</span>{PAL}</a>\n'
     why = ''.join(f'<li>{icon(i)}<h3>{e(a)}</h3><p>{e(b)}</p></li>' for i, (a, b) in zip(('shield', 'play', 'ring', 'copy', 'list', 'phone'), t['why']))
