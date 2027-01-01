@@ -186,6 +186,13 @@ function addresses(d) {
 
 // After a save, show the Android app once under that video. It cannot be installed on an iPhone or iPad.
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// What people do here, counted without cookies: only the name of the step, once per page view, never a link or a video.
+const told = new Set();
+function tally(step) {
+  if (told.has(step) || !window.goatcounter?.count) return;
+  told.add(step);
+  window.goatcounter.count({ path: 'vg-' + step, title: step, event: true });
+}
 function countGift() {
   const a = list.querySelector('.gift');
   a?.addEventListener('click', () => window.goatcounter?.count?.({ path: 'to-apps-after-save', event: true }));
@@ -195,10 +202,10 @@ function offerApp(card) {
   const f = $('friend').content.cloneNode(true), url = document.querySelector('link[rel=canonical]').href;
   const link = encodeURIComponent(url), text = encodeURIComponent(document.querySelector('h1').textContent.trim() + ' ' + url);
   const to = { whatsapp: 'https://wa.me/?text=' + text, telegram: 'https://t.me/share/url?url=' + link, facebook: 'https://www.facebook.com/sharer/sharer.php?u=' + link };
-  for (const a of f.querySelectorAll('[data-to]')) { a.href = to[a.dataset.to]; a.addEventListener('click', () => hearts(a)); }
+  for (const a of f.querySelectorAll('[data-to]')) { a.href = to[a.dataset.to]; a.addEventListener('click', () => { hearts(a); tally('share-' + a.dataset.to); }); }
   const copy = f.querySelector('.copy'), word = copy.querySelector('span'), before = word.textContent;
   copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(url); word.textContent = T.copied + ' ✓'; hearts(copy); setTimeout(() => { word.textContent = before; }, 2000); }
+    try { await navigator.clipboard.writeText(url); word.textContent = T.copied + ' ✓'; hearts(copy); tally('share-copy'); setTimeout(() => { word.textContent = before; }, 2000); }
     catch { tellFriend(); }
   });
   card.after(f);
@@ -273,6 +280,7 @@ function saveButton(name, label, bytes, urls, kind, again) {
       a.href = urls[0]; a.target = '_blank'; a.rel = 'noopener noreferrer';
       if (!b.nextElementSibling?.classList.contains('openfile')) b.after(a);
       say(T.err_save, true);
+      tally('error-save');
       return;
     }
     const a = document.createElement('a');
@@ -282,6 +290,7 @@ function saveButton(name, label, bytes, urls, kind, again) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    tally('save-' + kind);
     b.classList.add('done');
     text.textContent = label + ' ✓';
     hearts(b);
@@ -794,8 +803,10 @@ async function load(card, link) {
   try {
     fill(card, await lookUp(link), link);
     card.className = 'card';
+    tally('found');
     return true;
   } catch (e) {
+    tally('error-' + (ERR[e.message] ? e.message : 'other'));
     card.className = 'card failed';
     const main = el('div', 'main'), again = el('button', 'again', T.retry);
     again.type = 'button';
@@ -845,6 +856,7 @@ function show(card) {
   $('results').previousElementSibling.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
 }
 async function stories(name) {
+  tally('start-story-name');
   busy = true;
   hush();
   $('go').disabled = true;
@@ -870,12 +882,13 @@ async function run(text) {
   const name = account(text);
   if (name) return stories(name);
   let links = findLinks(text);
-  if (!links.length) { say(MODE === 'story' ? T.nostory : T.err_none, true); box.focus(); return; }
+  if (!links.length) { tally('error-no-link'); say(MODE === 'story' ? T.nostory : T.err_none, true); box.focus(); return; }
   const battle = !!rival || (MODE === 'score' && links.length > 1);
   if (rival) { links = [...new Set([rival, ...links])]; rival = ''; document.querySelector('.dare.vs')?.remove(); }
   const over = links.length > MAX_LINKS;
   ran = box.value; seen(ran);
   links = links.slice(0, MAX_LINKS);
+  tally('start-' + (MODE || 'video'));
   busy = true;
   hush();
   $('go').disabled = true;
@@ -913,11 +926,11 @@ box.addEventListener('input', grow);
 
 form.addEventListener('submit', e => { e.preventDefault(); run(box.value); });
 box.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run(box.value); } });
-box.addEventListener('paste', () => setTimeout(() => { if (account(box.value) || findLinks(box.value).length) run(box.value); }, 0));
+box.addEventListener('paste', () => setTimeout(() => { tally('paste-hand'); if (account(box.value) || findLinks(box.value).length) run(box.value); }, 0));
 
 pasteBtn.addEventListener('click', async () => {
   if (pasteBtn.classList.contains('full')) { seen(box.value); box.value = ''; grow(); say(''); box.focus(); return; }
-  try { box.value = await navigator.clipboard.readText(); seen(box.value); grow(); run(box.value); }
+  try { box.value = await navigator.clipboard.readText(); tally('paste-button'); seen(box.value); grow(); run(box.value); }
   catch { box.focus(); say(T.err_paste, true); }
 });
 grow();
@@ -935,7 +948,7 @@ async function autoPaste() {
     const k = key(await navigator.clipboard.readText());
     if (!k || k === sessionStorage.getItem('clip') || k === key(box.value) || busy || (box.value.trim() && box.value !== ran)) return;
     box.value = k.replaceAll(' ', '\n');
-    seen(k); grow();
+    seen(k); grow(); tally('paste-auto');
     const b = box.parentElement;
     b.classList.remove('got'); void b.offsetWidth; b.classList.add('got');
   } catch { /* this browser does not allow it */ }
@@ -953,6 +966,7 @@ const allFiles = () => [...list.querySelectorAll('.main > .saves')].flatMap(row 
 }).filter(b => b.grab);
 zipBtn.addEventListener('click', async () => {
   try { await helper('zip.js'); } catch { say(T.err_net, true); return; }
+  tally('save-zip');
   saveZip(allFiles(), zipBtn);
 });
 saveAllBtn.addEventListener('click', async () => {
@@ -988,6 +1002,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent 
 $('add').addEventListener('click', () => { $('add').hidden = true; installEvent?.prompt(); });
 
 async function tellFriend() {
+  tally('share-link');
   const url = document.querySelector('link[rel=canonical]').href;
   try {
     if (navigator.share) await navigator.share({ title: document.title, url });
