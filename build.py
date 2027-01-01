@@ -40,7 +40,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 39
+V = 41
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -67,7 +67,7 @@ PHOTOS = {'en': 'Save to Photos', 'id': 'Simpan ke Foto', 'ms': 'Simpan ke Foto'
 BY = {'en': 'Made by', 'id': 'Dibuat oleh', 'ms': 'Dibuat oleh', 'pt': 'Feito por', 'es': 'Hecho por', 'fr': 'Créé par', 'de': 'Entwickelt von', 'tr': 'Hazırlayan', 'ar': 'من تطوير', 'hi': 'निर्माता', 'bn': 'তৈরি করেছে', 'ur': 'تیار کردہ', 'fil': 'Gawa ng', 'th': 'พัฒนาโดย', 'vi': 'Phát triển bởi', 'ur-Latn': 'Banane wale'}
 ICON = {'story': 'M12 8.500v7M8.500 12h7M12 3a9 9 0 1 1-6.400 2.600', 'paste': 'M9 4h6v3H9zM15 5h3v15H6V5h3', 'go': 'M12 4v11m-5-5 5 5 5-5M5 20h14', 'tell': 'M4 13v7h16v-7M12 3v12M8 7l4-4 4 4',
         'video': 'M4 6h11v12H4zM15 10l5-3v10l-5-3', 'sound': 'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z', 'photo': 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01', 'ring': 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
-        'grid': 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', 'sun': 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', 'moon': 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z', 'globe': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
+        'clear': 'M6 6l12 12M18 6 6 18', 'grid': 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', 'sun': 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', 'moon': 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z', 'globe': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
         'check': 'M5 12.5l4.5 4.5L19 7.5', 'heart': 'M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z', 'play': 'M7 4.5v15l12-7.5z', 'shield': 'M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6zM8.500 12l2.500 2.500 4.500-5', 'copy': 'M9 9h11v11H9zM5 15H4V4h11v1', 'list': 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', 'phone': 'M7 3h10v18H7zM11 18h2',
         'score': 'M12 3c1 4 6 5.500 6 11a6 6 0 0 1-12 0c0-2.500 1.500-4 2.500-5.500.5 1.500 1 2 2 2.500C10 8 10.500 5.500 12 3z'}
 # Grabby, who sits on the link box, and the phone beside the heading on wide screens.
@@ -290,9 +290,9 @@ def page(c, end=''):
 <div class="band"><div class="wrap hero">
 <div class="say"><h1>{e(h1)}{'' if end else f' <span>{e(hot)}</span>'}</h1><p class="sub">{e(t['sub'] if end else first(t['sub']))}</p></div>
 <div class="side">{PHONE}{banner(c, root)}</div>
-<div class="desk"><div class="perch">{banner(c, root)}{PAL}</div><nav class="tabs" aria-label="TikTok">{tabs}</nav>
+<div class="desk"><div class="perch">{banner(c, root)}<span class="rain" aria-hidden="true"><i></i><i></i><i></i></span>{PAL}</div><nav class="tabs" aria-label="TikTok">{tabs}</nav>
 <form id="form"><label class="sr" for="links">{e(t['label'])}</label>
-<div class="box"><textarea id="links" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" placeholder="{e(t['label'])}"></textarea><button id="paste" type="button">{icon('paste')}{e(t['paste'])}</button></div>
+<div class="box"><textarea id="links" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" placeholder="{e(t['label'])}"></textarea><button id="paste" type="button"><span>{icon('paste')}{e(t['paste'])}</span><span>{icon('clear')}{e(t['u'][8])}</span></button></div>
 <button id="go">{icon('score' if end == 'viral-score/' else 'go')}{e(t['s']['tab'] if end == 'viral-score/' else t['go'])}</button>
 {f'<p class="rights hint">{e(MORE[c][0])}</p>' if end == "viral-score/" else ""}<p class="rights">{e(NOTICE[c][0])} {e(t['rights'])}</p></form></div></div></div>
 <div class="wrap">
@@ -485,6 +485,7 @@ PRIVACY = f'''
 <ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page, and <b>Cloudflare</b> delivers it and protects it from attacks. Both receive your IP address and ordinary browser details, as any web host does.</li><li><b>GoatCounter (goatcounter.com)</b> counts visits for us: the page address, the page you came from, your country, browser and screen size. It also counts taps on the banner of our own app. It sets no cookies and does not receive the links you enter.</li><li><b>jsDelivr and Hugging Face</b> deliver the speech reader the first time you use “What is said”. They receive your IP address, never the video or its words.</li><li><b>Google Translate</b> receives the text only if you choose to open it there.</li></ul>
 <p>The Google Play links on this page carry a tag that says the visit came from here. These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
 {ADS_TEXT}<h2>What stays on your device</h2>
+<p>If you have allowed your browser to let this page read the clipboard, the page looks there for a TikTok link when you open it or come back to it, and puts that link in the box. Anything else in the clipboard is ignored. Nothing is sent until you tap Download.</p>
 <p>The page remembers your choice of light or dark and the last twelve posts you saved, so that you can open them again. This list is kept only in your browser and is not sent to us. The Clear button beside the list removes it. Ringtones are cut and videos of photo posts, scores and battles are made inside your browser, and the code for opening a video on your phone is drawn there too.</p>
 <p>The page with all our apps reads its list of apps and icons from GitHub (raw.githubusercontent.com and api.github.com), which receives your IP address and browser details.</p>
 <h2 id="copyright">Copyright</h2>

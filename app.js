@@ -862,6 +862,7 @@ async function run(text) {
   const battle = !!rival || (MODE === 'score' && links.length > 1);
   if (rival) { links = [...new Set([rival, ...links])]; rival = ''; document.querySelector('.dare.vs')?.remove(); }
   const over = links.length > MAX_LINKS;
+  ran = box.value; seen(ran);
   links = links.slice(0, MAX_LINKS);
   busy = true;
   hush();
@@ -887,19 +888,48 @@ async function run(text) {
 }
 
 // The box grows with the list of links.
-function grow() { box.style.height = 'auto'; box.style.height = Math.max(48, box.scrollHeight) + 'px'; }
+// While it holds something, the Paste button is the Clear button.
+const canRead = !!navigator.clipboard?.readText, pasteBtn = $('paste');
+function grow() {
+  box.classList.toggle('one', !!box.value && !/\s/.test(box.value.trim()));
+  box.style.height = 'auto'; box.style.height = Math.max(48, box.scrollHeight) + 'px';
+  const full = !!box.value.trim();
+  pasteBtn.classList.toggle('full', full);
+  pasteBtn.hidden = !full && !canRead;
+}
 box.addEventListener('input', grow);
 
 form.addEventListener('submit', e => { e.preventDefault(); run(box.value); });
 box.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run(box.value); } });
 box.addEventListener('paste', () => setTimeout(() => { if (account(box.value) || findLinks(box.value).length) run(box.value); }, 0));
 
-if (navigator.clipboard?.readText) {
-  $('paste').addEventListener('click', async () => {
-    try { box.value = await navigator.clipboard.readText(); grow(); run(box.value); }
-    catch { box.focus(); say(T.err_paste, true); }
-  });
-} else $('paste').hidden = true;
+pasteBtn.addEventListener('click', async () => {
+  if (pasteBtn.classList.contains('full')) { seen(box.value); box.value = ''; grow(); say(''); box.focus(); return; }
+  try { box.value = await navigator.clipboard.readText(); seen(box.value); grow(); run(box.value); }
+  catch { box.focus(); say(T.err_paste, true); }
+});
+grow();
+
+// A copied TikTok link is put in the box when the page opens or is returned to. Only where the visitor has already
+// allowed reading the clipboard (the browser asks at the first tap on Paste); never asks by itself. Anything that is
+// not a TikTok link is ignored, and a link that was used or cleared does not come back.
+const key = text => findLinks(text).join(' ');
+function seen(text) { const k = key(text); if (k) try { sessionStorage.setItem('clip', k); } catch { /* private mode */ } }
+let ran = '';
+async function autoPaste() {
+  if (!canRead || busy || document.hidden || !document.hasFocus() || (box.value.trim() && box.value !== ran)) return;
+  try {
+    if ((await navigator.permissions.query({ name: 'clipboard-read' })).state !== 'granted') return;
+    const k = key(await navigator.clipboard.readText());
+    if (!k || k === sessionStorage.getItem('clip') || k === key(box.value) || busy || (box.value.trim() && box.value !== ran)) return;
+    box.value = k.replaceAll(' ', '\n');
+    seen(k); grow();
+    const b = box.parentElement;
+    b.classList.remove('got'); void b.offsetWidth; b.classList.add('got');
+  } catch { /* this browser does not allow it */ }
+}
+addEventListener('focus', autoPaste);
+document.addEventListener('visibilitychange', autoPaste);
 
 // The same files as "Save all", in one ZIP.
 const zipBtn = el('button', '', T.wzip);
@@ -937,6 +967,7 @@ function arrived() {
 addEventListener('hashchange', () => { dare(); arrived(); });
 dare();
 arrived();
+autoPaste();
 showRecent();
 
 // Chrome and Edge tell the page when it can be put on the home screen.
