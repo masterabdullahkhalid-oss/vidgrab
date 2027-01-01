@@ -39,6 +39,25 @@ function say(text, bad) {
   statusLine.classList.toggle('bad', !!bad);
 }
 
+// The line in the white card, between the field and the button: a phone shows it without scrolling, also above its keyboard.
+function tell(text, bad) {
+  say('');
+  const n = $('note');
+  n.textContent = text || '';
+  n.classList.toggle('bad', !!bad);
+  box.parentElement.classList.toggle('wrong', !!bad && !!text);
+  if (bad && text) setTimeout(() => $('go').scrollIntoView({ block: 'nearest', behavior: 'instant' }), 80);  // very small phones
+}
+let goHtml = '';
+function working(on) {
+  const g = $('go');
+  if (on) { goHtml ||= g.innerHTML; g.replaceChildren(el('i', 'spin'), el('span', '', T.loading)); }
+  else if (goHtml) g.innerHTML = goHtml;
+  g.disabled = on;
+  g.classList.toggle('on', on);
+  if (on && matchMedia('(pointer: coarse)').matches) box.blur();  // the keyboard would cover the result
+}
+
 function httpsUrl(u) {
   if (!u || typeof u !== 'string') return '';
   try { const x = new URL(u, TIKWM); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; }
@@ -254,11 +273,34 @@ function player(card, pic, urls, again) {
   pic.append(b);
 }
 
+// The source does not say how sharp its two files are, so the browser reads it from the start of each file.
+// A file is called HD only from 720 up; a smaller second file that is not sharper is left out.
+function sharpness(urls) {
+  return new Promise(done => {
+    const v = document.createElement('video');
+    let n = 0;
+    const end = p => { clearTimeout(t); v.onerror = v.onloadedmetadata = null; v.removeAttribute('src'); v.load(); done(p); };
+    const t = setTimeout(() => end(0), 9000);
+    v.preload = 'metadata'; v.muted = true;
+    v.onloadedmetadata = () => end(Math.min(v.videoWidth, v.videoHeight));
+    v.onerror = () => { if (++n < urls.length) v.src = urls[n]; else end(0); };
+    v.src = urls[0];
+  });
+}
+async function measure(first, second, at, d) {
+  const [p, q] = await Promise.all([sharpness(at.video), sharpness(at.hd)]);
+  const call = x => `${T.video}${x >= 720 ? ' HD' : ''} · ${x}p`;
+  if (p) first.rename(call(p));
+  if (q) second.rename(call(q));
+  if (p && q && q <= p && d.hd_size < d.size && !second.disabled && !second.classList.contains('done')) { second.remove(); refresh(); }
+}
+
 function saveButton(name, label, bytes, urls, kind, again) {
   const b = el('button', 'save ' + kind);
   b.type = 'button';
   const text = el('span', '', label), info = el('small', '', size(bytes));
   b.append(text, info);
+  b.rename = t => { label = t; if (!b.disabled && !b.classList.contains('done')) text.textContent = t; };
   // The file itself, for the ZIP: nothing is saved here.
   b.grab = async () => {
     const blob = await getBlob(urls, () => {}, again);
@@ -355,7 +397,10 @@ function fill(card, d, link) {
     });
   } else {
     if (at.video.length) { row.append(saveButton(name, T.video, d.size, at.video, 'video', again('video'))); player(card, pic, at.video, again('video')); }
-    if (at.hd.length && d.hd_size !== d.size) row.append(saveButton(name + '-hd', T.hd, d.hd_size, at.hd, 'video', again('hd')));
+    if (at.hd.length && d.hd_size !== d.size) {
+      row.append(saveButton(name + '-hd', T.video + ' 2', d.hd_size, at.hd, 'video', again('hd')));
+      if (at.video.length) measure(...row.querySelectorAll('.save.video'), at, d);
+    }
   }
   if (at.sound.length) row[MODE === 'sound' ? 'prepend' : 'append'](saveButton(name + '-sound', T.sound, 0, at.sound, 'sound', again('sound')));
   if (cover && !photos.length) row[MODE === 'photo' ? 'prepend' : 'append'](saveButton(name + '-cover', T.cover, 0, [cover], 'cover', again('cover')));
@@ -859,10 +904,10 @@ async function stories(name) {
   tally('start-story-name');
   busy = true;
   hush();
-  $('go').disabled = true;
+  working(true);
   list.replaceChildren();
   refresh();
-  say(T.loading);
+  tell('');
   try {
     const seen = new Set(), found = ((await ask('user/story?count=30&cursor=0&unique_id=' + encodeURIComponent(name))).videos || []).filter(d => d?.video_id && !seen.has(d.video_id) && seen.add(d.video_id));
     for (const d of found) {
@@ -870,11 +915,11 @@ async function stories(name) {
       fill(card, { ...d, id: d.video_id }, `https://www.tiktok.com/@${name}/video/${d.video_id}`);
       list.append(card);
     }
-    say(found.length ? `@${name}: ${found.length} ✓` : T.nostory, !found.length);
+    if (found.length) say(`@${name}: ${found.length} ✓`); else tell(T.nostory, true);
     if (found.length) show(list.firstChild);
-  } catch (e) { say(e.message === 'fail' ? T.nostory : T[ERR[e.message] || 'err_net'], true); }
+  } catch (e) { tell(e.message === 'fail' ? T.nostory : T[ERR[e.message] || 'err_net'], true); }
   busy = false;
-  $('go').disabled = false;
+  working(false);
   refresh();
 }
 async function run(text) {
@@ -882,7 +927,7 @@ async function run(text) {
   const name = account(text);
   if (name) return stories(name);
   let links = findLinks(text);
-  if (!links.length) { tally('error-no-link'); say(MODE === 'story' ? T.nostory : T.err_none, true); box.focus(); return; }
+  if (!links.length) { tally('error-no-link'); tell(MODE === 'story' ? T.nostory : T.err_none, true); if (matchMedia('(hover:hover)').matches) box.focus({ preventScroll: true }); return; }
   const battle = !!rival || (MODE === 'score' && links.length > 1);
   if (rival) { links = [...new Set([rival, ...links])]; rival = ''; document.querySelector('.dare.vs')?.remove(); }
   const over = links.length > MAX_LINKS;
@@ -891,19 +936,20 @@ async function run(text) {
   tally('start-' + (MODE || 'video'));
   busy = true;
   hush();
-  $('go').disabled = true;
+  working(true);
   list.replaceChildren();
   refresh();
   const cards = links.map(() => { const c = el('li', 'card waiting', T.queued); list.append(c); return c; });
   let ok = 0;
   for (let i = 0; i < links.length; i++) {
-    say(links.length > 1 ? `${i + 1} / ${links.length}` : T.loading);
+    tell(links.length > 1 ? `${i + 1} / ${links.length}` : '');
     if (await load(cards[i], links[i])) ok++;
     if (i === 0) show(cards[0]);
   }
+  tell('');
   say(over ? T.max : links.length > 1 ? `${ok} / ${links.length}` + (ok === links.length ? ' ✓' : '') : '', over);
   busy = false;
-  $('go').disabled = false;
+  working(false);
   refresh();
   if (battle) {
     try { await duel(cards); } catch { /* the battle card is extra */ }
@@ -922,19 +968,19 @@ function grow() {
   pasteBtn.classList.toggle('full', full);
   pasteBtn.hidden = !full && !canRead;
 }
-box.addEventListener('input', grow);
+box.addEventListener('input', () => { grow(); if ($('note').textContent && !busy) tell(''); });
 
 form.addEventListener('submit', e => { e.preventDefault(); run(box.value); });
 box.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run(box.value); } });
 box.addEventListener('paste', () => setTimeout(() => { tally('paste-hand'); if (account(box.value) || findLinks(box.value).length) run(box.value); }, 0));
 
 pasteBtn.addEventListener('click', async () => {
-  if (pasteBtn.classList.contains('full')) { seen(box.value); box.value = ''; grow(); say('');
+  if (pasteBtn.classList.contains('full')) { seen(box.value); box.value = ''; grow(); tell('');
     if (matchMedia('(hover:hover)').matches) box.focus();  // on a phone that would only open the keyboard over the page
     return;
   }
   try { box.value = await navigator.clipboard.readText(); tally('paste-button'); seen(box.value); grow(); run(box.value); }
-  catch { box.focus(); say(T.err_paste, true); }
+  catch { box.focus(); tell(T.err_paste, true); }
 });
 grow();
 

@@ -43,7 +43,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 50
+V = 51
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -164,7 +164,7 @@ RTL = {'ar', 'ur'}
 
 e = html.escape
 # Runs before the first paint, so a visitor who chose light or dark never sees the other one flash by.
-THEME_JS = ("(function(d){try{var t=localStorage.vgTheme;if(t)d.dataset.theme=t}catch(e){}"
+THEME_JS = ("(function(d){try{var t=localStorage.vgTheme}catch(e){}if(!t&&matchMedia('(prefers-color-scheme:dark)').matches)t='dark';if(t)d.dataset.theme=t;"
             "document.addEventListener('click',function(e){if(!e.target.closest('#theme'))return;"
             "var k=d.dataset.theme=='dark';d.dataset.theme=k?'light':'dark';"
             "try{localStorage.vgTheme=d.dataset.theme}catch(e){}})})(document.documentElement)")
@@ -307,6 +307,7 @@ def page(c, end=''):
 <div class="desk"><div class="perch">{banner(c, root)}<span class="rain" aria-hidden="true"><i></i><i></i><i></i></span>{PAL}</div><nav class="tabs" aria-label="TikTok">{tabs}</nav>
 <form id="form"><label class="sr" for="links">{e(t['label'])}</label>
 <div class="box"><textarea id="links" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" placeholder="{e(t['label'])}"></textarea><button id="paste" type="button"><span>{icon('paste')}{e(t['paste'])}</span><span>{icon('clear')}{e(t['u'][8])}</span></button></div>
+<p id="note" role="status"></p>
 <button id="go">{icon('score' if end == 'viral-score/' else 'go')}{e(t['s']['tab'] if end == 'viral-score/' else t['go'])}</button>
 {f'<p class="rights hint">{e(MORE[c][0])}</p>' if end == "viral-score/" else ""}<p class="rights">{e(NOTICE[c][0])} {e(t['rights'])}</p></form></div></div></div>
 <div class="wrap">
