@@ -191,13 +191,22 @@ function countGift() {
   a?.addEventListener('click', () => window.goatcounter?.count?.({ path: 'to-apps-after-save', event: true }));
 }
 function offerApp(card) {
-  if (!card || list.querySelector('.promo')) return;
-  const promo = $('promo').content.cloneNode(true);
-  if (isApple) promo.querySelector('.promo').replaceChildren(promo.querySelector('.tell'));
-  promo.querySelector('.tell').addEventListener('click', tellFriend);
-  card.after(promo);
-  // The other apps, as a second card. They are for Android, so not on an iPhone or iPad.
-  if (!isApple) { list.querySelector('.promo').after($('gift').content.cloneNode(true)); countGift(); }
+  if (!card || list.querySelector('.friend')) return;
+  const f = $('friend').content.cloneNode(true), url = document.querySelector('link[rel=canonical]').href;
+  const link = encodeURIComponent(url), text = encodeURIComponent(document.querySelector('h1').textContent.trim() + ' ' + url);
+  const to = { whatsapp: 'https://wa.me/?text=' + text, telegram: 'https://t.me/share/url?url=' + link, facebook: 'https://www.facebook.com/sharer/sharer.php?u=' + link };
+  for (const a of f.querySelectorAll('[data-to]')) { a.href = to[a.dataset.to]; a.addEventListener('click', () => hearts(a)); }
+  const copy = f.querySelector('.copy'), word = copy.querySelector('span'), before = word.textContent;
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(url); word.textContent = T.copied + ' ✓'; hearts(copy); setTimeout(() => { word.textContent = before; }, 2000); }
+    catch { tellFriend(); }
+  });
+  card.after(f);
+  // Our apps are for Android, so not on an iPhone or iPad.
+  if (isApple) return;
+  card.after($('promo').content.cloneNode(true));
+  list.querySelector('.friend').after($('gift').content.cloneNode(true));
+  countGift();
 }
 
 // iPhone and iPad: the share sheet has Save Video / Save Image, which puts the file straight in Photos.

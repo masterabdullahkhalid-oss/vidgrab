@@ -28,6 +28,7 @@ from words import WORDS
 from langs4 import BY5, NEW5, PHOTOS5, VS5
 from langs import BY2, NEW2, PHOTOS2, SEARCHED
 import apps_words
+import share_words
 from langs2 import BY3, NEW3, PHOTOS3
 from langs3 import BY4, NEW4, PHOTOS4
 
@@ -40,7 +41,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 42
+V = 43
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -229,6 +230,17 @@ def gift(c, root, saved=False):
     return f'<a class="gift" href="{root}{apps_home(c)}" data-goatcounter-click="to-apps"><span class="jug">{pics}{PAL}</span><span><b>{{line}}</b><em>{e(button)}</em></span></a>'.replace('{line}', e(line))
 
 
+SENDTO = (('whatsapp', 'WhatsApp', '<path d="M12 3a9 9 0 0 0-7.7 13.600L3 21l4.500-1.200A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 7.500c-.9.3-1.400 1.200-1.100 2.400.6 2.600 3.600 5.600 6.200 6.200 1.200.3 2.100-.2 2.400-1.100l.1-.8-2.300-1.100-1 1.100c-1.300-.6-2.400-1.700-3-3l1.100-1L10.300 7.400z"/>'),
+          ('telegram', 'Telegram', '<path d="M21 4 2.500 11.300l5.600 1.900L18 6.600l-7.600 8v5l3-3.200 4.300 3.100z"/>'),
+          ('facebook', 'Facebook', '<path d="M14 8h3V4h-3c-3 0-5 2-5 5v2H6v4h3v7h4v-7h3l1-4h-4V9c0-.6.4-1 1-1z"/>'))
+
+
+def friend(c, t):
+    """After a save: send VidGrab to a friend. app.js gives the links their address."""
+    links = ''.join(f'<a class="to {k}" data-to="{k}" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24" aria-hidden="true">{p}</svg></i>{n}</a>' for k, n, p in SENDTO)
+    return f'<li class="friend"><div class="fly" aria-hidden="true">{PAL}<svg class="plane" viewBox="0 0 24 24"><path d="M21 4 2.500 11.300l5.600 1.900L18 6.600l-7.600 8v5l3-3.200 4.300 3.100z"/></svg></div><h2>{e(t["share"])}</h2><div class="sendto">{links}<button class="to copy" type="button"><i>{icon("copy")}</i><span>{e(share_words.COPY[c])}</span></button></div></li>'
+
+
 def bar(c, home, root, app_page=''):
     """The top line of every page."""
     t = L[c]
@@ -314,7 +326,7 @@ def page(c, end=''):
 </div></main>
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a><br>{FOLLOW}<p class="notice">{e(NOTICE[c][0])} {e(t['rights'])} {e(NOTICE[c][1])} <a href="{root}privacy.html#copyright" hreflang="en">{e(NOTICE[c][2])}</a></p></div></footer>
-<template id="gift"><li>{gift(c, root, True)}</li></template><template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
+<template id="gift"><li>{gift(c, root, True)}</li></template><template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a></div></li></template><template id="friend">{friend(c, t)}</template>
 <script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5 + KEYS6, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c] + MORE[c][1:] + CAPS[c])) | {'err_fail': ui[KEYS.index('err_fail')] + ' ' + NOTICE[c][0]})}</script>
 <script src="{root}app.js?v={V}"></script>{f'<script src="{root}ads.js?v={V}" defer></script>' if ADS and end != "viral-score/" else ""}
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
