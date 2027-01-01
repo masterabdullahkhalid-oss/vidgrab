@@ -19,6 +19,7 @@ from caption_words import CAPS
 from notice_words import NOTICE
 from app_words import APPS, FIRST, OURS
 from hero_words import HERO
+from ads_words import AD_WORDS
 from newtools import NEW as TOOLS_NEW
 from more import NEW, ORDER, P, X
 from score import S
@@ -38,19 +39,19 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 29
+V = 30
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
-# On (after Google's approval, and only with the owner's yes): ONE labelled ad on a tool page, far below the save buttons.
+# On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
+# loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
 # The owner's rule: an ad must never annoy a visitor. So no pop-up, full-screen, sticky or sound ads, nothing beside the
 # tool, and no ads at all on Viral Score, the guides and the privacy page. Keep Auto ads off in AdSense.
-# Needs SLOT, the number of the ad unit. "python build.py ads <folder>" writes a trial copy elsewhere.
-ADS = False
-SLOT = ''
+# SLOTS: middle and end of the page. The third unit (3161491430, after the result) is too close to Save and not used.
+# "python build.py ads <folder>" writes a trial copy elsewhere.
+ADS = True
+SLOTS = ('6757121519', '7069092644')
 if sys.argv[1:2] == ['ads']:
-    ADS, SLOT = True, SLOT or '0000000000'
-assert not ADS or SLOT, 'SLOT is missing'
+    ADS = True
 ADS_TAG = '<meta name="google-adsense-account" content="ca-pub-7539702293068899">\n'
-ADS_CODE = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7539702293068899" crossorigin="anonymous"></script>'
 DATE = '2026-12-31'
 
 KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste cover all photos'.split()
@@ -161,8 +162,10 @@ THEME_JS = ("(function(d){try{var t=localStorage.vgTheme;if(t)d.dataset.theme=t}
             "var k=d.dataset.theme=='dark';d.dataset.theme=k?'light':'dark';"
             "try{localStorage.vgTheme=d.dataset.theme}catch(e){}})})(document.documentElement)")
 CSP = "default-src 'none'; script-src 'self' https://gc.zgo.at https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-" + base64.b64encode(hashlib.sha256(THEME_JS.encode()).digest()).decode() + "'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src https: blob:; connect-src https:; manifest-src 'self'; worker-src 'self' blob:; frame-src https://www.tiktok.com; base-uri 'none'; form-action 'self'"
+# Google's ad code comes from many addresses and writes scripts into the page, so a page with ads needs this wider rule.
+CSP_ADS = "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; style-src 'self' 'unsafe-inline' https:; font-src https: data:; img-src 'self' https: data: blob:; media-src https: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self' blob:; frame-src https:; object-src 'none'; base-uri 'none'; form-action 'self' https:"
 CSS = re.sub(r'\s*([{};,>])\s*', r'\1', re.sub(r'/\*.*?\*/|\n', '', (ROOT / 'style.css').read_text('utf-8'))).replace(';}', '}')
-AD_CSS = '.ad{margin:56px auto 0;max-width:336px;min-height:300px;text-align:center}.ad small{display:block;margin-bottom:6px;font-size:12px;color:var(--muted);opacity:.75}.ad ins{display:block;height:280px}.ad:has(ins[data-ad-status=unfilled]),ins.adsbygoogle[data-ad-status=unfilled]{display:none!important}'
+AD_CSS = '.ad{height:0;margin:0;overflow:hidden;visibility:hidden;text-align:center}.ad.full{height:auto;margin:60px 0;visibility:visible}.ad small{display:block;margin-bottom:6px;font-size:12.5px;color:var(--muted)}.ad ins{display:block;width:100%}'
 js = lambda d: json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
 folder = lambda c: {'en': '', 'ur-Latn': 'roman-urdu/', 'zh-Hant': 'zh-tw/'}.get(c, c + '/')
 
@@ -172,7 +175,7 @@ SKY = {'sound': '#ffd43f', 'photo': '#ff9fc2', 'ring': '#b8a8ff', 'story': '#a9e
 
 def head(lang, title, desc, url, root, extra='', mode='', ads=False):
     ads = ads and ADS
-    policy = ADS_CODE if ads else f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
+    policy = f'<meta http-equiv="Content-Security-Policy" content="{CSP_ADS if ads else CSP}">'
     card = f'{BASE}og/{"score-" if mode == "score" else ""}{lang}.jpg?v={V}'
     return f'''<!doctype html>
 <html lang="{lang}"{' dir="rtl"' if lang in RTL else ''} data-root="{root}"{mode and f' data-mode="{mode}"'}><head>
@@ -187,8 +190,12 @@ def head(lang, title, desc, url, root, extra='', mode='', ads=False):
 <style>{CSS}{AD_CSS if ads else ''}</style>'''
 
 
-AD = f'''<aside class="ad" aria-label="Advertisement"><small>Advertisement</small><ins class="adsbygoogle" data-ad-client="ca-pub-7539702293068899" data-ad-slot="{SLOT}" data-ad-format="rectangle" data-full-width-responsive="false"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({{}})</script></aside>
-''' if ADS else ''  # one place, far from the save buttons
+def ad(c, n, end):
+    if not ADS or end == 'viral-score/':
+        return ''
+    word = e(AD_WORDS[c][0])
+    return f'''<aside class="ad" aria-label="{word}"><small>{word}</small><ins class="adsbygoogle" data-ad-client="ca-pub-7539702293068899" data-ad-slot="{SLOTS[n]}" data-ad-format="auto" data-full-width-responsive="true"></ins></aside>
+'''
 
 
 def first(s):
@@ -282,9 +289,9 @@ def page(c, end=''):
 <div class="tools"><button id="add" type="button" hidden>{e(t['add'])}</button><button id="share" type="button">{e(t['share'])}</button></div>
 <section><h2>{e(t['how'])}</h2><ol class="steps">{''.join(f'<li><span>{e(x)}</span></li>' for x in t['steps'])}</ol></section>
 {news(c, root) if end == '' else ''}{dareme}<section><h2>{e(t['why_h'])}</h2><ul class="why6">{why}</ul></section>
-{AD if end != 'viral-score/' else ''}<section><h2>{e(t['dev_h'])}</h2><div class="devices">{''.join(f'<div><h3>{e(a)}</h3><p>{e(b)}</p></div>' for a, b in t['dev'])}</div></section>
+{ad(c, 0, end)}<section><h2>{e(t['dev_h'])}</h2><div class="devices">{''.join(f'<div><h3>{e(a)}</h3><p>{e(b)}</p></div>' for a, b in t['dev'])}</div></section>
 <section class="faq"><h2>{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}</section>
-<section><h2>{e(t['know_h'])}</h2><ul class="know">{''.join(f'<li>{e(x)}</li>' for x in t['know'])}</ul></section>
+{ad(c, 1, end)}<section><h2>{e(t['know_h'])}</h2><ul class="know">{''.join(f'<li>{e(x)}</li>' for x in t['know'])}</ul></section>
 {f'<section><h2>{READS[c]}</h2><ul class="reads">{guides}</ul></section>' if guides else ''}
 <section class="app"><img src="{root}logo.webp" alt="" width="84" height="84" loading="lazy"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}page">{e(t['app_b'])}</a></div></section>
 {ours(c, root, end)}<section class="maker"><img src="{root}maker.webp" alt="Khalid Mustafa Tech" width="88" height="88" loading="lazy"><div><span>{e(BY[c])}</span><a href="{SITE}about.html"><bdi>Khalid Mustafa Tech</bdi></a></div></section>
@@ -293,7 +300,7 @@ def page(c, end=''):
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a><br>{FOLLOW}<p class="notice">{e(NOTICE[c][0])} {e(t['rights'])} {e(NOTICE[c][1])} <a href="{root}privacy.html#copyright" hreflang="en">{e(NOTICE[c][2])}</a></p></div></footer>
 <template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a><button class="tell" type="button">{icon('tell')}{e(t['share'])}</button></div></li></template>
 <script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5 + KEYS6, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c] + MORE[c][1:] + CAPS[c])) | {'err_fail': ui[KEYS.index('err_fail')] + ' ' + NOTICE[c][0]})}</script>
-<script src="{root}app.js?v={V}"></script>
+<script src="{root}app.js?v={V}"></script>{f'<script src="{root}ads.js?v={V}" defer></script>' if ADS and end != "viral-score/" else ""}
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
 '''
@@ -347,8 +354,8 @@ def guide(g):
 ADS_TEXT = '''<h2>Google ads and cookies</h2>
 <p>This site uses Google AdSense to pay for itself. Google and other third-party vendors use cookies to show ads based on your earlier visits to this site and other websites. Google and its partners may read or place cookies in your browser, or use web beacons, your IP address and other identifiers, to show and measure ads.</p>
 <ul class="know"><li>You can turn off personalised ads in <a href="https://myadcenter.google.com/">Google’s My Ad Center</a>.</li><li>You can opt out of many other vendors at <a href="https://www.aboutads.info/choices/">aboutads.info</a>.</li><li>Where the law asks for it, a message from Google asks for your choice first.</li><li>Google explains how it uses this information in <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites that use its services</a>.</li></ul>
-<p>The link you paste and the files you save are not given to the ad companies by us.</p>
-''' if ADS else ''
+<p>The link you paste and the files you save are not given to the ad companies by us. In the European Economic Area, the United Kingdom and Switzerland this site loads no ads for now.</p>
+''' + ''.join(f'<details lang="{k}"{" dir=rtl" if k in ("ur", "ar") else ""}><summary>{L[k]["name"]}</summary><p>{html.escape(v[1])}</p></details>' for k, v in AD_WORDS.items() if k != 'en') + '\n' if ADS else ''
 
 FOOT = f'''<footer><div class="wrap"><a href="./">VidGrab</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="about.html">About and contact</a> &middot; <a href="{SITE}">Khalid Mustafa Tech</a> &middot; {FOLLOW}</div></footer>'''
 
