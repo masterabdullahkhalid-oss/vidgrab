@@ -113,7 +113,11 @@ a:focus-visible,button:focus-visible{outline:3px solid #5ce3ee;outline-offset:3p
 @media(min-width:901px){.m3 .ch span:nth-child(3){display:none}}
 div.k em{background:rgba(255,255,255,.2);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
 @media(min-width:641px) and (max-width:900px){.bg>.k.m3{grid-column:span 3}.bg>.k.m3:last-child{grid-column:1/-1}}
-@media(max-width:640px){.bg{display:grid;grid-template-columns:none;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:min(86%,340px);gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -18px;padding:4px 18px 26px;scroll-padding:0 18px}.bg::-webkit-scrollbar{display:none}.bg>.k,.bg>.k.m3{grid-column:auto;scroll-snap-align:start}.sc,.m3 .sc{right:4px;top:42px;width:150px;height:165px}}
 @media(prefers-reduced-motion:reduce){.sc *{animation:none!important}}
-@media(max-width:640px){.lock{right:58px;bottom:84px}.bg>.k:last-child:nth-child(odd){grid-row:span 2;height:auto}.bg>.k:last-child:nth-child(odd) .sc{width:236px;height:260px;top:auto;bottom:104px;right:calc(50% - 118px)}}
+@media(max-width:640px){.lock{right:58px;bottom:84px}}
 @media(max-width:360px){.k .i{width:48px;height:48px}.k b{font-size:20px;margin-top:6px}.k p{font-size:13.5px;line-height:1.28;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.k .ch span:nth-child(n+2){display:none}.sc,.m3 .sc{width:124px;height:136px}}
+/* phone: all apps one under the other, flat cards, nothing hidden at the side */
+@media(max-width:640px){.bg{grid-template-columns:minmax(0,1fr);gap:12px}.bg>.k,.bg>.k.m3{grid-column:auto;height:204px;border-radius:26px}.k .in{padding:15px 16px}.k .t{width:58%}.k .i{width:46px;height:46px}.k b{font-size:20px;margin-top:7px}.k p{font-size:14px;line-height:1.3;margin:3px 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.k .ch{display:none}
+.k em{left:16px;right:auto;bottom:14px;min-height:44px;padding:0 20px;font-size:15.5px;border-radius:15px}[dir=rtl] .k em{left:auto;right:calc(42% + 4px)}.sc,.m3 .sc{width:142px;height:156px;top:24px;right:10px}.ph{width:128px;height:270px;top:24px;right:12px}.gi{top:16px;right:22px}.gi img{width:96px;height:96px}.lock{right:104px;bottom:24px}}
+@media(max-width:380px){.bg>.k,.bg>.k.m3{height:216px}.k .i{width:42px;height:42px}.k b{font-size:18px;margin-top:6px}.sc,.m3 .sc{width:124px;height:136px;top:34px}}
+@media(max-width:350px){.k .t{width:57%}.sc,.m3 .sc{width:104px;height:114px;right:6px;top:44px}.ph{width:98px;height:206px;right:8px;top:30px;border-width:4px;border-radius:19px}.lock{display:none}}
