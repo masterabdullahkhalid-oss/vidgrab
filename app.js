@@ -824,8 +824,11 @@ async function watchHere(card, link) {
     frame.loading = 'lazy';
     frame.allow = 'fullscreen; encrypted-media; picture-in-picture';
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    box.append(head, frame);
-    card.firstChild.append(box);
+    // Only after a tap: for a deleted or private video the player is an empty black box.
+    const b = el('button', 'again', '▶ TikTok');
+    b.type = 'button';
+    b.addEventListener('click', () => { b.remove(); box.append(head, frame); card.firstChild.append(box); });
+    card.firstChild.append(b);
   } catch { /* nothing more to show */ }
 }
 

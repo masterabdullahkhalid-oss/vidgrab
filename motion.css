@@ -77,3 +77,6 @@ main section:not(.ours)>.reads{display:grid;grid-template-columns:none;grid-auto
 .whatsapp i{background:#128c4b}.telegram i{background:#1c86c4}.facebook i{background:#1565d8}.copy i{background:#14121f}.copy svg{fill:none;stroke:currentColor}
 @media(min-width:900px){#results:has(.promo){grid-auto-flow:dense}.friend{display:grid;grid-template-columns:1fr 400px;align-items:center;padding:20px 28px}.friend h2{margin:0;padding-inline:160px 20px;font-size:24px}.fly{inset-inline:28px auto}.sendto{gap:12px}}
 @media(max-width:560px){:is(:lang(el),:lang(ru),:lang(uk)) .copy{font-size:11px;letter-spacing:-.02em}}@media(max-width:370px){.sendto{gap:4px}.to{font-size:12px}:is(:lang(el),:lang(ru),:lang(uk)) .copy{font-size:10px}}@media(max-width:340px){.friend{padding-inline:10px}.to{font-size:11.5px}.to i{width:50px;height:50px}:is(:lang(el),:lang(ru),:lang(uk)) .copy{font-size:9.5px}.plane{display:none}.friend h2{padding-inline-end:84px;font-size:19px}.fly{width:74px}}
+/* Footer links: room for a finger. */
+footer .wrap>a,footer .tl a{display:inline-block;padding:7px 2px}@media(max-width:560px){.tt iframe{max-height:52vh;width:min(100%,260px);margin-inline:auto}}
+.failed .again+.again{margin-inline-start:8px}
