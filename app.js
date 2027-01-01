@@ -929,7 +929,10 @@ box.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e
 box.addEventListener('paste', () => setTimeout(() => { tally('paste-hand'); if (account(box.value) || findLinks(box.value).length) run(box.value); }, 0));
 
 pasteBtn.addEventListener('click', async () => {
-  if (pasteBtn.classList.contains('full')) { seen(box.value); box.value = ''; grow(); say(''); box.focus(); return; }
+  if (pasteBtn.classList.contains('full')) { seen(box.value); box.value = ''; grow(); say('');
+    if (matchMedia('(hover:hover)').matches) box.focus();  // on a phone that would only open the keyboard over the page
+    return;
+  }
   try { box.value = await navigator.clipboard.readText(); tally('paste-button'); seen(box.value); grow(); run(box.value); }
   catch { box.focus(); say(T.err_paste, true); }
 });

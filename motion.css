@@ -80,3 +80,5 @@ main section:not(.ours)>.reads{display:grid;grid-template-columns:none;grid-auto
 /* Footer links: room for a finger. */
 footer .wrap>a,footer .tl a{display:inline-block;padding:7px 2px}@media(max-width:560px){.tt iframe{max-height:52vh;width:min(100%,260px);margin-inline:auto}}
 .failed .again+.again{margin-inline-start:8px}
+/* The round box shows the focus; a second, square frame inside it is not needed. */
+#links:focus,#links:focus-visible{outline:none;box-shadow:none}
