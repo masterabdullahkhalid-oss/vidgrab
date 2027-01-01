@@ -28,6 +28,8 @@ from words import WORDS
 from langs4 import BY5, NEW5, PHOTOS5, VS5
 from langs import BY2, NEW2, PHOTOS2, SEARCHED
 import apps_words
+import apps_art
+apps_words.ART |= apps_art.ART
 import share_words
 from langs2 import BY3, NEW3, PHOTOS3
 from langs3 import BY4, NEW4, PHOTOS4
@@ -41,7 +43,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 # Where Khalid Mustafa Tech posts. TikTok is left out on purpose: VidGrab is not promoted on TikTok.
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/'}
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 47
+V = 48
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -354,14 +356,16 @@ def apps_page(c):
     words = lambda a: a['t'].get(key) or a['t']['en']
     play = lambda a: f"https://play.google.com/store/apps/details?id={a['p']}&amp;referrer=utm_source%3Dvidgrab_web%26utm_medium%3Dmore_apps"
     by = {a['p']: a for a in APPS_PAGE}
-    def big(p):
-        a = by[p]; l, _, chips = words(a); i, look, art = apps_words.ART[p]
-        return f'<a class="k" data-p="{p}" href="{play(a)}" target="_blank" rel="noopener" style="{look}"><div class="in"><div class="t"><img class="i" src="{pic}{p}.webp" alt=""><b><bdi>{e(a["n"])}</bdi></b><p>{e(l)}</p><div class="ch">{"".join(f"<span>{e(y)}</span>" for y in chips)}</div></div>{art.replace("@", pic)}<em>{STORE}{x["install"]}</em><u></u></div></a>'
+    def big(p, third=False):
+        a = by[p]; l, _, chips = words(a); i, look, art = apps_words.ART[p]; ok = a['s'] == 'live'; tag = f'a href="{play(a)}" target="_blank" rel="noopener"' if ok else 'div'
+        return f'<{tag} class="k{" m3" if third else ""}" data-p="{p}" style="{look}"><div class="in"><div class="t"><img class="i" src="{pic}{p}.webp" alt=""><b><bdi>{e(a["n"])}</bdi></b><p>{e(l)}</p><div class="ch">{"".join(f"<span>{e(y)}</span>" for y in chips)}</div></div>{art.replace("@", pic)}<em>{STORE if ok else ""}{x["install"] if ok else x["soon"]}</em><u></u></div></{tag.split()[0]}>'
     def small(a):
         ok = a['s'] == 'live'; tag = f'a href="{play(a)}" target="_blank" rel="noopener"' if ok else 'div'
         return f'<{tag} class="s" data-p="{a["p"]}" style="--ac:{a["c"]}"><img src="{pic}{a["i"]}" alt="" loading="lazy"><span><b><bdi>{e(a["n"])}</bdi></b>{e(words(a)[0])}</span><em>{x["install"] if ok else x["soon"]}</em></{tag.split()[0]}>'
-    secs = ''.join(f'<section id="g{g}"><div class="sh"><h2>{x[f"g{g}"]}</h2><p>{x[f"g{g}p"]}</p></div><div class="bg">{"".join(big(p) for p in apps_words.ART if apps_words.ART[p][0] == g)}</div><div class="sg">{"".join(small(a) for a in APPS_PAGE if a["g"] == g and a["s"] == "live" and not a["big"])}</div></section>' for g in range(3))
-    soon = ''.join(small(a) for a in APPS_PAGE if a['s'] == 'soon')
+    order = [a['p'] for a in APPS_PAGE]
+    row = lambda ps: ''.join(big(p, len(ps) % 2 and len(ps) > 2 and n >= len(ps) - 3) for n, p in enumerate(ps))  # an odd number ends with three in one row
+    secs = ''.join(f'<section id="g{g}"><div class="sh"><h2>{x[f"g{g}"]}</h2><p>{x[f"g{g}p"]}</p></div><div class="bg">{row([p for p in order if apps_words.ART[p][0] == g and by[p]["s"] == "live"])}</div><div class="sg">{"".join(small(a) for a in APPS_PAGE if a["g"] == g and a["s"] == "live" and not a["big"])}</div></section>' for g in range(3))
+    soon = row([a['p'] for a in APPS_PAGE if a['s'] == 'soon'])
     live = [a for a in APPS_PAGE if a['s'] == 'live']
     svg = lambda d: f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg>'
     prom = ''.join(f'<li>{svg(d)}<b>{x["p%d" % n]}</b><span>{x["p%dt" % n]}</span></li>' for n, d in enumerate(apps_words.PROM, 1))
@@ -381,7 +385,7 @@ def apps_page(c):
 <div class="stagebg" id="top"><div class="wrap ah"><div class="ahtxt"><div><h1>Khalid Mustafa&nbsp;Tech</h1><p class="tag">{x['tag']}</p><p>{x['intro']}</p></div><a class="now" href="{play(first)}" target="_blank" rel="noopener"><img src="{pic}{first['i']}" alt=""><span><b>{e(first['n'])}</b><i>{e(words(first)[0])}</i></span><em>{STORE}{x['install']}</em></a><div class="spinrow"><button class="spinb" type="button">{svg('M20 11a8 8 0 0 0-14.500-3.500L3 10M3 4v6h6M4 13a8 8 0 0 0 14.500 3.500L21 14M21 20v-6h-6')}{x['surprise']}</button></div></div>
 <div class="orb"><div class="beam"></div><div class="ring a"></div><div class="ring b"></div><div class="wave"></div><span class="av mid"><img src="{pic}khalid.webp" alt="Khalid Mustafa"></span><img class="held" src="{pic}{first['i']}" alt=""><button class="pz" type="button">II</button></div></div></div>
 <main class="wrap"><div class="count"><div><b data-n="live">{len(live)}</b><span>{x['live']}</span></div><div><b data-n="games">{sum(a['g'] == 2 for a in live)}</b><span>{x['ofgames']}</span></div><div><b data-n="web">9</b><span>{x['web']}</span></div></div>
-{secs}<section id="soon"><div class="sh"><h2>{x['soonh']}</h2><p>{x['soonp']}</p></div><div class="sg">{soon}</div></section>
+{secs}<section id="soon"><div class="sh"><h2>{x['soonh']}</h2><p>{x['soonp']}</p></div><div class="bg">{soon}</div><div class="sg"></div></section>
 <ul class="prom">{prom}</ul>
 <section class="who" id="me"><div class="port"><span class="av"><img src="{pic}khalid.webp" alt="Khalid Mustafa" loading="lazy"></span></div><div class="wt"><h2>{x['who']}</h2><p>{x['whop']}</p><div class="so"><a href="mailto:{MAIL}" style="--s:#5ce3ee">{svg('M4 6h16v12H4zM4 7l8 6 8-6')}{MAIL}</a>{so}</div><a class="again" href="{root}{folder(c)}">{x['back']}</a></div></section></main>
 <footer class="kf"><div class="wrap"><img src="{pic}km.webp" width="32" height="32" alt=""><bdi>Khalid Mustafa Tech</bdi><nav class="tl">{langs}<a href="{root}privacy.html" hreflang="en">{e(L[c]['privacy'])}</a></nav></div></footer>
