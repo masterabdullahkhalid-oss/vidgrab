@@ -1,0 +1,7 @@
+{
+  "about": "Order of the sources in sources.js. Only names known there work; anything wrong here means tikwm alone.",
+  "sources": [
+    { "name": "tikwm", "on": true },
+    { "name": "second", "on": false }
+  ]
+}

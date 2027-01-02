@@ -1,11 +1,7 @@
 'use strict';
 // VidGrab Web. Runs fully in the visitor's browser: the link goes to TikWM, the file comes from TikTok's file servers.
-// Two addresses of the same service: when one does not answer, the other often does.
-const APIS = ['https://www.tikwm.com/api/', 'https://tikwm.com/api/'];
-let api = 0;
 const TIKWM = 'https://www.tikwm.com';
 const MAX_LINKS = 100;
-const GAP_MS = 1200; // TikWM allows about one request a second
 
 const T = JSON.parse(document.getElementById('i18n').textContent);
 const $ = id => document.getElementById(id);
@@ -123,28 +119,8 @@ function hearts(from) {
 
 const number = n => new Intl.NumberFormat(LANG, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
-let lastCall = 0;
-const lookUp = link => ask('?hd=1&url=' + encodeURIComponent(link));
-async function ask(query) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const pause = lastCall + GAP_MS - Date.now();
-    if (pause > 0) await wait(pause);
-    lastCall = Date.now();
-    let body;
-    try {
-      const res = await fetch(APIS[api] + query, { signal: AbortSignal.timeout(attempt ? 20000 : 30000), referrerPolicy: 'no-referrer' });
-      if (res.status === 429 || res.status >= 500) throw new Error('busy');
-      body = await res.json();
-    } catch (e) {
-      // Try the other address before giving up.
-      if (attempt < 2) { api = (api + 1) % APIS.length; await wait(800); continue; }
-      throw new Error(e.message === 'busy' ? 'busy' : 'net');
-    }
-    if (body.code === 0 && body.data) return body.data;
-    if (/limit/i.test(body.msg || '')) { if (attempt < 2) { await wait(1500); continue; } throw new Error('busy'); }
-    throw new Error('fail');
-  }
-}
+// Who is asked, for how long, and when a source rests: sources.js.
+const lookUp = (link, test) => Sources.post(link, test);
 
 function extension(blob, kind) {
   const t = blob.type;
@@ -840,13 +816,14 @@ function remember(card) {
 }
 $('forget').addEventListener('click', () => { try { localStorage.removeItem('vgRecent'); } catch { /* storage is off */ } showRecent(); });
 
-const ERR = { net: 'err_net', busy: 'err_busy', fail: 'err_fail' };
-async function load(card, link) {
+const ERR = { net: 'err_net', busy: 'err_busy', fail: 'err_fail', down: 'wdown' };
+async function load(card, link, test) {
   card.className = 'card loading';
+  delete card.dataset.down;
   card.replaceChildren(el('div', 'pic'), el('div', 'main'));
   card.lastChild.append(el('p', 'user', T.loading), el('p', 'link2', link));
   try {
-    fill(card, await lookUp(link), link);
+    fill(card, await lookUp(link, test), link);
     card.className = 'card';
     tally('found');
     return true;
@@ -855,12 +832,43 @@ async function load(card, link) {
     card.className = 'card failed';
     const main = el('div', 'main'), again = el('button', 'again', T.retry);
     again.type = 'button';
-    again.addEventListener('click', () => load(card, link).then(refresh));
+    again.addEventListener('click', () => load(card, link, true).then(ok => { refresh(); if (ok) tryAll(); }));
     main.append(el('p', 'why', MODE === 'story' && e.message === 'fail' ? T.nostory : T[ERR[e.message] || 'err_fail']), el('p', 'link2', link), again);
+    if (e.message === 'down') { card.dataset.down = link; main.children[1].after(el('p', 'user', T.wsaveapp)); later(); }
     card.replaceChildren(main);
     if (MODE !== 'story') watchHere(card, link);
     return false;
   }
+}
+
+// The service was down: the links stay. After its rest one of them is asked again, and once that works the others get
+// one button. Nothing is asked while the page is hidden, and after five rests only the visitor can try.
+let test, rests = 0;
+function later() {
+  clearTimeout(test);
+  if (rests >= 5) return;
+  test = setTimeout(async () => {
+    const card = list.querySelector('.card[data-down]');
+    if (!card) return;
+    if (busy || document.hidden) { later(); return; }
+    rests++;
+    if (await load(card, card.dataset.down, true)) { rests = 0; refresh(); tryAll(); }
+  }, Sources.REST + 1000);
+}
+function tryAll() {
+  const left = () => [...list.querySelectorAll('.card[data-down]')];
+  document.querySelector('.tryall')?.remove();
+  if (!left().length) return;
+  const b = el('button', 'again tryall', T.wtryall);
+  b.type = 'button';
+  b.addEventListener('click', async () => {
+    b.remove();
+    if (busy) return;
+    busy = true; working(true);
+    for (const c of left()) if (!await load(c, c.dataset.down, true)) break;
+    busy = false; working(false); refresh(); tryAll();
+  });
+  list.before(b);
 }
 
 // When the file cannot be found, TikTok's own player still lets the visitor watch the video here.
@@ -909,7 +917,7 @@ async function stories(name) {
   refresh();
   tell('');
   try {
-    const seen = new Set(), found = ((await ask('user/story?count=30&cursor=0&unique_id=' + encodeURIComponent(name))).videos || []).filter(d => d?.video_id && !seen.has(d.video_id) && seen.add(d.video_id));
+    const seen = new Set(), found = ((await Sources.stories(name)).videos || []).filter(d => d?.video_id && !seen.has(d.video_id) && seen.add(d.video_id));
     for (const d of found) {
       const card = el('li', 'card');
       fill(card, { ...d, id: d.video_id }, `https://www.tiktok.com/@${name}/video/${d.video_id}`);
@@ -934,6 +942,7 @@ async function run(text) {
   ran = box.value; seen(ran);
   links = links.slice(0, MAX_LINKS);
   tally('start-' + (MODE || 'video'));
+  clearTimeout(test); rests = 0; document.querySelector('.tryall')?.remove();
   busy = true;
   hush();
   working(true);

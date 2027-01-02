@@ -1,0 +1,31 @@
+# Every 30 minutes: does the download service still find one of our own videos? Three failures open an issue,
+# recovery closes it. Needs the repository variable WATCH_LINK (a public video of ours); without it nothing happens.
+name: watch
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: watch
+jobs:
+  ask:
+    if: vars.WATCH_LINK != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          WATCH_LINK: ${{ vars.WATCH_LINK }}
+          TITLE: Download service does not answer
+        run: |
+          said=$(python3 watch.py)
+          echo "$said"
+          open=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')
+          if [ "$said" = down ] && [ -z "$open" ]; then
+            gh issue create --title "$TITLE" --body "Three tries in four minutes failed. Visitors see what to do meanwhile. Steps: BACKUP-HOSTING.md."
+          elif [ "$said" = up ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "It answers again."
+          fi

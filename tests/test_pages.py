@@ -10,7 +10,7 @@ PAGES = ['', 'ur/', 'apps/', 'credits.html', 'mp3/', 'guide/tiktok-video-to-text
 HOSTS = {'gc.zgo.at', 'kmtech.goatcounter.com', 'pagead2.googlesyndication.com', 'www.cloudflare.com'}
 CATALOG = {'raw.githubusercontent.com', 'cdn.jsdelivr.net', 'api.github.com'}  # the list of apps, only on the apps page
 # gzip -9 sizes of V=54 (the live version before stage 1); a page or script may grow by 15 KB in all, not more.
-V54 = {'index.html': 23657, 'ur/index.html': 23650, 'app.js': 18677, 'apps/index.html': 26068, 'apps/apps.js': 4314}
+V54 = {'index.html': 23657, 'ur/index.html': 23650, 'app.js': 18677, 'sources.js': 0, 'apps/index.html': 26068, 'apps/apps.js': 4314}
 
 
 @pytest.fixture
@@ -87,7 +87,7 @@ def test_service_down_is_said(visit):
     page = visit('index.html')
     page.fill('textarea', LINK)
     page.click('#go')
-    page.wait_for_function('document.body.innerText.includes(T.err_net) || document.body.innerText.includes(T.err_busy) || document.body.innerText.includes(T.err_fail)', timeout=40000)
+    page.wait_for_function('document.body.innerText.includes(T.err_net) || document.body.innerText.includes(T.wdown) || document.body.innerText.includes(T.err_busy) || document.body.innerText.includes(T.err_fail)', timeout=40000)
     assert page.locator('#go').is_enabled()
 
 

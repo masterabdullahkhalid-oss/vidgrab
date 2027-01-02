@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [test_pages, test_parts, test_speech]
+        part: [test_pages, test_parts, test_speech, test_sources]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -37,6 +37,10 @@ jobs:
           python-version: '3.12'
       # The pages in the repository must be the ones build.py makes.
       - run: python build.py && git diff --exit-code
+      - name: Does the service talk to this machine (information only)
+        env:
+          WATCH_LINK: https://www.tiktok.com/@scout2015/video/6718335390845095173
+        run: python watch.py --once
   # The machine is slower than a desk computer and differs from run to run, so speed is compared with V=54 (the version
   # before stage 1) on the same machine in the same minutes. The other scores may not fall at all.
   lighthouse:
