@@ -39,7 +39,11 @@
     } catch (e) { if (mine === turn) { if (!older) { data = before = null; $('out').replaceChildren(); $('wipe').hidden = true; } say(T[e.message] || T.kind, true); } }
     if (mine === turn) $('pick').disabled = false;
   }
-  $('demo').addEventListener('click', () => { turn++; $('pick').disabled = false; data = MyData.pick(madeUp()); before = null; demo = true; say(T.sample); draw(); });
+  $('demo').addEventListener('click', async () => {
+    const mine = ++turn, d = await MyData.pick(madeUp());
+    if (mine !== turn) return;
+    data = d; before = null; demo = true; $('pick').disabled = false; say(T.sample); draw();
+  });
   $('wipe').addEventListener('click', () => {
     turn++; data = before = null; demo = false; $('pick').disabled = false;
     $('out').replaceChildren(); $('wipe').hidden = true; say(T.deleted); $('pick').focus();

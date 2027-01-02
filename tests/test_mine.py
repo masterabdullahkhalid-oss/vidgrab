@@ -197,7 +197,7 @@ def test_light_and_dark_button(mine):
 
 def test_year_numbers_and_picture(mine):
     page = mine()
-    y = page.evaluate('MyData.year(MyData.pick(%s), 2026)' % json.dumps(old_shape()))
+    y = page.evaluate('MyData.pick(%s).then(d => MyData.year(d, 2026))' % json.dumps(old_shape()))
     assert (y['history'], y['likes'], y['favs'], y['posts'], y['top']) == (3, 6, 0, 3, 4)
     assert abs(y['hours'] - 70 / 3600) < 1e-6  # 30 seconds, and twice 20
     give(page, old_shape())
@@ -220,7 +220,7 @@ def bomb():
 
 
 @pytest.mark.parametrize('data,name,said', [
-    (b'hello', 'a.json', 'kind'), (b'', 'a.json', 'kind'), (b'PK\x03\x04broken', 'a.zip', 'kind'), (b'{"Activity": {"Follower List": {"FansList": [{"Date"', 'a.json', 'kind'), (b'Date: 2026', 'Following.txt', 'txt'),
+    (b'hello', 'a.json', 'kind'), (b'', 'a.json', 'kind'), (b'PK\x03\x04broken', 'a.zip', 'kind'), (b'{"Following": [{"UserName": "a"} {"UserName": "b"}]}', 'a.json', 'kind'), (b'{"Following": [', 'a.json', 'kind'), (b'{"Activity": {"Follower List": {"FansList": [{"Date"', 'a.json', 'kind'), (b'Date: 2026', 'Following.txt', 'txt'),
     (zipped('x', 'Following.txt'), 'a.zip', 'txt'), ({'a': 1}, 'a.json', 'none'), ([1, 2], 'a.json', 'none'), ('bomb', 'a.zip', 'big')], ids=str)
 def test_wrong_files_are_explained(mine, data, name, said):
     page = mine()
@@ -228,6 +228,20 @@ def test_wrong_files_are_explained(mine, data, name, said):
     page.wait_for_function("t => document.getElementById('said').textContent === JSON.parse(document.getElementById('words').textContent)[t]", arg=said, timeout=30000)
     assert page.locator('#pick').is_enabled()
     assert not page.problems, page.problems
+
+
+def test_large_file_does_not_freeze_the_page(mine):
+    row = '{"Date":"2026-%02d-02 03:04:05","Link":"https://www.tiktokv.com/share/video/7000000000000000001/"}'
+    talk = '{"Content":"hello \\"you\\" "},' * 1000
+    big = ('{"Direct Message":{"ChatHistory":[' + talk * 1000 + '{}]},"Your Activity":{"Watch History":{"VideoList":[' + ','.join(row % (1 + i % 12) for i in range(200000)) + ']}},"Following":[{"UserName":"zoe"}]}').encode()
+    page = mine()
+    page.evaluate("() => { window.long = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) window.long = Math.max(window.long, e.duration); }).observe({ entryTypes: ['longtask'] }); }")
+    give(page, zipped(big), 'a.zip')
+    page.wait_for_selector('.mlist', timeout=30000)
+    tab(page, 'year')
+    page.wait_for_timeout(100)
+    assert page.evaluate('window.long') < 700  # a slow test machine included; about a tenth of it on a desk computer
+    assert not page.problems
 
 
 def test_half_a_file_says_what_is_missing(mine):

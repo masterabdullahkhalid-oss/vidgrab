@@ -45,19 +45,25 @@ Not tested: a real failure of TikWM, slow mobile networks where 8 s may be short
 
 # Stage 3, My TikTok (`/my-tiktok/`, branch stage-3, V=57, NOT live)
 
-Tests: `tests/test_mine.py` 32, with invented files only. 10 languages: en, ur, roman-urdu, hi, ar, id, es, pt, ru, tr.
+The first version (f1dd0da1, on GitHub's stage-3) must not go live; this one replaces it.
+Tests on this computer, 2 Jan 2027: all 98 passed (`test_mine` 38, pages 32, parts 8, sources 13, speech 7); two timed out once while another chat ran an emulator and passed when run again. `test_mine` uses invented files only. 10 languages: en, ur, roman-urdu, hi, ar, id, es, pt, ru, tr.
 
 | Point | State | Proof |
 |---|---|---|
-| 1 who does not follow back, mutual, search, CSV, compare with last time | done | old and new shape of TikTok's file, ZIP and JSON; names are kept only after "Remember for next time" |
+| 1 who does not follow back, mutual, search, CSV, compare with an older file | done | old and new shape of TikTok's file, ZIP and JSON; the list for next time is a file in the visitor's hands, nothing stays in the browser (other pages of this site carry ad scripts, which could read its storage) |
 | 2 library of likes and favourites: search, dates, CSV | done | the file holds links and dates only, and the page says so; no mass download |
 | 3 own videos to the 100-link tool | done | 130 links in two lots, handed over after `#`, which is never sent; direct addresses are shown as links |
 | 4 year picture | done | numbers only, hours are called an estimate; 1080x1920 PNG |
 | 5 guide in drawn steps, calendar reminder | done | .ics checked by lines and length, not opened in a real calendar |
-| Nothing leaves the page | done | policy `connect-src 'self'`, no ads, no counting; fetch and picture to another host are blocked in the test |
-| Messages, phone, e-mail, logins, searches | never kept | test with a secret word in each of them |
-| Hostile files | done | script in a name, formula in CSV, `javascript:` link, ZIP that hides 400 MB, broken and wrong files |
-| Size | done | 400,000 watched videos open in 2.4 s with a 4x slower processor |
+| Nothing leaves the page | done | policy `connect-src 'self'`, no ads, no counting, no HTML from strings (`trusted-types 'none'`); fetch and picture to another host are blocked in the test |
+| Messages, comments, phone, e-mail, birthday, logins, searches, orders | never read | the file is walked as bytes; a test listens to every decode and JSON.parse and never hears the secret words |
+| Hostile and wrong files | done | script in a name, formula in CSV, `javascript:` link, ZIP that hides 400 MB, broken, cut and wrong files, missing lists: each has its sentence, seen in English and Urdu; "Delete everything" says so and leaves no list |
+| Size | done | 86 MB JSON (4 MB ZIP) with 400,000 watched videos, 60,000 likes and 120,000 messages: open in 2.2 s, longest pause 0.15 s (before: 2.4 s), 17 MB of memory afterwards; year picture 0.4 s. Chrome's "4x slower" gave 30 s, but there an empty loop was 15 times slower too, so that number says nothing about a phone |
+| Light and dark button | done | did nothing in the first version; test |
+| Look | done | 360 px light, dark, Urdu, and desktop |
+| Search round | done | `NUMBERS.md`; `ru` title, heading and first sentence, `tr` first sentence; inner links from My TikTok to every tool in its language |
 
-Not tested: A REAL TikTok data file (the shapes come from what is publicly known; TikTok changes them), a real phone, iPhone,
-TikTok's own menu names in each language, native speakers.
+Where the shape of the file comes from: three guides of autumn 2026 (wrapped.vantezzen.io, unfollow-checker.com, pryv.ai) and a public example; they agree.
+The watch of stage 2 stays without WATCH_LINK: TikWM reads other accounts' videos but refused 5 of 5 of ours on 2 Jan 2027, so it would raise false alarms.
+
+Not tested: A REAL TikTok data file, a real phone, iPhone, TikTok's own menu names in each language, native speakers, a real calendar app.
