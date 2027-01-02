@@ -37,24 +37,44 @@ jobs:
           python-version: '3.12'
       # The pages in the repository must be the ones build.py makes.
       - run: python build.py && git diff --exit-code
+  # The machine is slower than a desk computer and differs from run to run, so speed is compared with V=54 (the version
+  # before stage 1) on the same machine in the same minutes. The other scores are fixed.
   lighthouse:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        page: [home, apps]
+    env:
+      PAGE: ${{ matrix.page }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Scores not below today's
+        with:
+          fetch-depth: 0
+      - name: Scores not below V=54
         run: |
-          python3 -m http.server 8080 --bind 127.0.0.1 &
+          git worktree add -q ../old 1b76563
+          python3 -m http.server 8080 --bind 127.0.0.1 >/dev/null 2>&1 &
+          python3 -m http.server 8081 --bind 127.0.0.1 --directory ../old >/dev/null 2>&1 &
           sleep 2
-          for page in "" apps/; do
-            npx --yes lighthouse@13.9.1 "http://127.0.0.1:8080/$page" --quiet --chrome-flags=--headless=new --output=json --output-path=out.json
-            PAGE="$page" python3 - <<'PY'
-          import json, os
-          got = {k: round(v['score'] * 100) for k, v in json.load(open('out.json'))['categories'].items()}
-          page = os.environ['PAGE']
-          need = {'performance': 90, 'accessibility': 100, 'best-practices': 96, 'seo': 100}
-          print(page or 'home', got)
-          low = {k: got.get(k) for k in need if got.get(k, 0) < need[k]}
-          raise SystemExit(f'below the budget: {low}' if low else 0)
+          for n in 1 2 3 4 5; do for port in 8081 8080; do
+            path=""; if [ $PAGE = apps ]; then path=apps/; fi
+            npx --yes lighthouse@13.9.1 "http://127.0.0.1:$port/$path" --quiet --chrome-flags=--headless=new --output=json --output-path="/tmp/$PAGE-$port-$n.json"
+          done; done
+          python3 - <<'PY'
+          import json, os, statistics
+          bad = []
+          def runs(page, port): return [json.load(open(f'/tmp/{page}-{port}-{n}.json')) for n in range(1, 6)]
+          def mid(rs, k): return round(100 * statistics.median(r['categories'][k]['score'] for r in rs))
+          for page in [os.environ['PAGE']]:
+              old, new = runs(page, 8081), runs(page, 8080)
+              for k in ('performance', 'accessibility', 'best-practices', 'seo'):
+                  a, b = mid(old, k), mid(new, k)
+                  need = a - 3 if k == 'performance' else {'best-practices': 96}.get(k, 100)
+                  print(page, k, 'V54', a, 'now', b)
+                  if b < need: bad.append(f'{page} {k} {b} < {need}')
+              for k in ('largest-contentful-paint', 'total-blocking-time'):
+                  print(page, k, *(round(statistics.median(r['audits'][k]['numericValue'] for r in rs)) for rs in (old, new)))
+          raise SystemExit('; '.join(bad))
           PY
-          done

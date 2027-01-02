@@ -1,6 +1,6 @@
 # Status against the master prompt (branch stage-1, V=55, not live; live is V=54)
 
-Tests, 2 Jan 2027, real Chrome on Windows: `python -m pytest -q tests` = 40 passed (`test_pages` 26, `test_parts` 7, `test_speech` 7).
+Tests, 2 Jan 2027, real Chrome on Windows: `python -m pytest -q tests` = 41 passed (`test_pages` 26, `test_parts` 8, `test_speech` 7).
 
 | Stage 1 | State | Proof |
 |---|---|---|

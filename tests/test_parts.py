@@ -84,9 +84,12 @@ def test_copies_at_key_frames_without_loss(find, made, tmp_path, name, size, sou
     assert not page.problems, page.problems
 
 
-def test_cuts_exactly_where_no_key_frame_helps(find, made, tmp_path):
+@pytest.mark.parametrize('aac', [True, False])
+def test_cuts_exactly_where_no_key_frame_helps(find, made, tmp_path, aac):
     source = made('onekey', long=24, gop=9999)
     page, f = find(media=source), tmp_path / 'part.mp4'
+    if not aac:  # as in Chrome on Linux
+        page.evaluate('delete window.AudioEncoder')
     got = cut(page, 10, 1, f)
     assert got['cuts'][:3] == [0, 10, 20] and got['slowly'] == 0
     assert abs(facts(f)[1] - 10) < .1

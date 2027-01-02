@@ -38,11 +38,12 @@ async function statusPart(blob, from, to, onProgress) {
     input = new M.Input({ formats: M.ALL_FORMATS, source: new M.BlobSource(blob) });
     const need = [await input.getPrimaryVideoTrack(), await input.getPrimaryAudioTrack()].filter(Boolean);
     // First a copy. It may start at most a twentieth of a second off: more would hide seconds of video in the file
-    // that some players show all the same, with the sound out of step. Then an exact cut, encoded again. Asking for
-    // a bitrate means encoding, so the copy must not name one.
+    // that some players show all the same, with the sound out of step. Then an exact cut: the
+    // picture is encoded again (a bitrate means encoding, so the copy must not name one), the sound is still copied,
+    // because Chrome on Linux cannot make AAC.
     for (const way of [
       { copy: { mode: 'forced', boundaryTolerance: .05 }, video: { codec: 'avc' }, audio: { codec: 'aac' } },
-      { copy: false, video: { codec: 'avc', bitrate: 4e6 }, audio: { codec: 'aac', bitrate: 128e3 } },
+      { copy: { boundaryTolerance: .05 }, video: { codec: 'avc', bitrate: 4e6 }, audio: { codec: 'aac' } },
     ]) {
       const target = new M.BufferTarget(), output = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target });
       const work = await M.Conversion.init({ ...way, input, output, trim: { start: from, end: to }, showWarnings: false });
