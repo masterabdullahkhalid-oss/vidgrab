@@ -8,9 +8,9 @@ let mediaLib;
 const cutterLib = () => mediaLib ||= import(new URL(document.documentElement.dataset.root + CUTTER, location.href).href).catch(e => { mediaLib = null; throw e; });
 
 // Where each part starts and ends. No part is longer than `each`; one is shorter when a key frame asks for it.
-async function statusCuts(blob, each, long) {
+async function statusCuts(blob, each, long, exact) {
   let video = null, sink, zero = 0;
-  try {
+  if (!exact) try {
     const M = await cutterLib(), input = new M.Input({ formats: M.ALL_FORMATS, source: new M.BlobSource(blob) });
     video = await input.getPrimaryVideoTrack();
     sink = new M.EncodedPacketSink(video);
@@ -93,13 +93,15 @@ async function statusParts(card, name, urls, again, b) {
     URL.revokeObjectURL(v.src);
   } catch { say(T.err_save, true); return; }
   b.setAttribute('aria-expanded', 'true');
-  const box = el('div', 'panel status'), pick = el('select'), head = el('label', 'slide'), list = el('div', 'saves');
+  const box = el('div', 'panel status'), pick = el('select'), head = el('label', 'slide'), list = el('div', 'saves'), hint = el('p', 'user', T.wshort), exactly = el('input'), exact = el('label', 'exact');
+  exactly.type = 'checkbox'; exact.append(exactly, el('span', '', T.wexact));
+  hint.id = 'parthint'; pick.setAttribute('aria-describedby', 'parthint');
   head.style.gridTemplateColumns = 'auto minmax(0,1fr)';
   for (const s of [30, 60, 15]) { const o = el('option', '', s + ' s'); o.value = s; pick.append(o); }
   head.append(el('span', '', T.wlen), pick);
   let asked = 0;
   const draw = async () => {
-    const mine = ++asked, cuts = await statusCuts(blob, +pick.value, long), count = cuts.length - 1;
+    const mine = ++asked, cuts = await statusCuts(blob, +pick.value, long, exactly.checked), count = cuts.length - 1;
     if (mine !== asked) return; // another length was chosen meanwhile
     list.replaceChildren();
     for (let i = 0; i < count; i++) {
@@ -126,7 +128,8 @@ async function statusParts(card, name, urls, again, b) {
     }
   };
   pick.addEventListener('change', draw);
+  exactly.addEventListener('change', () => { hint.hidden = exactly.checked; draw(); });
   draw();
-  box.append(head, list);
+  box.append(head, hint, exact, list);
   main.querySelector('.extra').after(box);
 }

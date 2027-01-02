@@ -68,7 +68,7 @@ KEYS2 = 'copy copied cut from to listen savecut recent clear phone scan theme'.s
 KEYS3 = 'score sharescore savepic rate beat friend views likes comments shares levels vs nostory'.split()
 KEYS5 = 'rp rpv rpviews rpavg rprate rpbest rplow rpday rphour rplen rptags rpcopy wframe'.split()
 KEYS6 = 'wcapstyle sclassic syellow sbox wcaplang worig wneedchrome'.split()
-KEYS7 = 'wspoken wreader wfast wbetter'.split()
+KEYS7 = 'wspoken wreader wfast wbetter wwifi wshort wexact'.split()
 KEYS4 = 'words wload wlisten wnone wsrt wtxt wfilm wtr wtrto wtrget wtrweb wstatus wlen wpart wzip wgif wgifsave wsticker'.split()
 # Shown on iPhone and iPad after a save: opens the share sheet, where Save Video puts the file in Photos.
 PHOTOS = {'en': 'Save to Photos', 'id': 'Simpan ke Foto', 'ms': 'Simpan ke Foto', 'pt': 'Salvar em Fotos', 'es': 'Guardar en Fotos', 'fr': 'Enregistrer dans Photos', 'de': 'In Fotos sichern', 'tr': 'Fotoğraflar’a kaydet',

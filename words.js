@@ -184,7 +184,7 @@ async function spokenGuess(caption, offered) {
 async function words(card, name, urls, again, b, caption) {
   const main = card.querySelector('.main'), open = card.querySelector('.words');
   if (open) { open.remove(); b.setAttribute('aria-expanded', 'false'); return; }
-  const box = el('div', 'panel words'), pick = el('select'), model = el('select'), go = el('button', 'save main1', T.words), state = el('p', 'user'), out = el('div');
+  const box = el('div', 'panel words'), pick = el('select'), model = el('select'), go = el('button', 'save main1', T.words), state = el('p', 'user'), wifi = el('p', 'user'), out = el('div');
   const field = (text, control) => { const l = el('label', 'slide'); l.append(el('span', '', text), control); l.style.gridTemplateColumns = 'auto minmax(0,1fr)'; return l; };
   const names = new Intl.DisplayNames([document.documentElement.lang === 'ur-Latn' ? 'en' : document.documentElement.lang], { type: 'language' });
   for (const c of SPOKEN) { const o = el('option', '', names.of(c)); o.value = c; pick.append(o); }
@@ -193,6 +193,8 @@ async function words(card, name, urls, again, b, caption) {
     for (const o of model.options) {
       const title = o.value === 'tiny' ? T.wfast : T.wbetter, kept = await readerKept(o.value);
       o.textContent = kept ? title + ' ✓' : `${title} · ${READERS[o.value].mb + (Object.keys(speech).length ? 0 : LIB_MB)} MB`;
+      // Said before the button is pressed: a large download can cost money on mobile data.
+      if (o.selected) { wifi.hidden = kept; wifi.textContent = T.wwifi.replace('{n}', READERS[o.value].mb + (Object.keys(speech).length ? 0 : LIB_MB)); }
     }
   };
   go.type = 'button';
@@ -200,10 +202,13 @@ async function words(card, name, urls, again, b, caption) {
   state.hidden = true;
   const row = el('div', 'saves');
   row.append(go);
-  box.append(field(T.wspoken, pick), field(T.wreader, model), row, state, out);
+  box.append(field(T.wspoken, pick), field(T.wreader, model), wifi, row, state, out);
   pick.value = own();
   let touched = false;
   pick.addEventListener('change', () => { touched = true; });
+  wifi.id = 'wifi'; wifi.hidden = true;
+  go.setAttribute('aria-describedby', 'wifi');
+  model.addEventListener('change', sizes);
   sizes();
   spokenGuess(caption, SPOKEN).then(l => { if (!touched) pick.value = l; });
   main.querySelector('.extra').after(box);

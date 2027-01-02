@@ -1,11 +1,13 @@
 # Status against the master prompt (branch stage-1, V=55, not live; live is V=54)
 
-Tests, 2 Jan 2027, real Chrome on Windows: `python -m pytest -q tests` = 36 passed (`test_pages` 23, `test_parts` 6, `test_speech` 7).
+Tests, 2 Jan 2027, real Chrome on Windows: `python -m pytest -q tests` = 40 passed (`test_pages` 26, `test_parts` 7, `test_speech` 7).
 
 | Stage 1 | State | Proof |
 |---|---|---|
 | Speech: language, task, codes, run again, second reader, own library | done | `test_speech.py`, real Whisper, English speech; the better reader read the same sentence correctly in 42 s, download included (by hand) |
 | WhatsApp parts with Mediabunny 1.66.8 | done | `test_parts.py`. 720x1280 video on this computer: copied 25 s part 0.07 s, picture identical bit for bit; exact cut 4.2 s per 10 s; old way 26 s per 10 s |
+| Second audit: size and Wi-Fi before the speech download; "a part can be shorter" and "Exact length (slower)" as a choice | done | tests in `test_pages.py` and `test_parts.py`, seen at 360 px light, dark, Urdu, and desktop; 28 languages, not read by native speakers |
+| Access check (skill `accessibility`) | done for the two panels | axe with both panels open, light, dark, Urdu; visible focus on 18 Tab stops, 320 px wide: by hand. Not checked: high contrast mode, 200% zoom, screen reader |
 | `wneedchrome` in 28 languages | done | `caption_words.py`; source developer.chrome.com/docs/ai/translator-api; no native speaker has read them |
 | Sitemap dates | done | `page_dates.json` (fingerprint per page, build.py); test compares it with `sitemap.xml` |
 | `/apps/` | done | LCP 2.3 and 2.4 s with slow processor (4x) and 4.8 Mbit/s, local, two runs; no label mismatch left in the code; en and id descriptions shortened |

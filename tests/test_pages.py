@@ -65,6 +65,24 @@ def test_keyboard_only(find):
     assert page.evaluate("document.activeElement === document.querySelector('.words button')")
 
 
+@pytest.mark.parametrize('path,look', [('', 'light'), ('', 'dark'), ('ur/', 'light')])
+def test_open_panels_are_accessible(find, path, look):
+    page = find(path=path)
+    page.emulate_media(color_scheme=look, reduced_motion='reduce')
+    page.evaluate("d => { document.documentElement.dataset.theme = d; }", look)
+    for name, wait in (('words', '#wifi:not([hidden])'), ('wstatus', '.status .saves button')):
+        page.locator('.extra button', has_text=page.evaluate('T.' + name)).first.click()
+        page.wait_for_selector(wait)
+    assert '66 MB' in page.locator('#wifi').inner_text()
+    page.locator('.words select').nth(1).select_option('base')
+    page.wait_for_function("document.querySelector('#wifi').textContent.includes('102')")
+    page.wait_for_timeout(600)
+    assert page.evaluate('document.documentElement.scrollWidth') <= 360
+    page.evaluate(AXE)
+    found = page.evaluate("axe.run('.main',{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}).then(r=>r.violations.map(v=>v.id+': '+v.nodes.slice(0,3).map(n=>n.target).join(' | ')))")
+    assert not found, found
+
+
 def test_service_down_is_said(visit):
     page = visit('index.html')
     page.fill('textarea', LINK)

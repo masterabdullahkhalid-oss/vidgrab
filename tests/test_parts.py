@@ -122,3 +122,17 @@ def test_broken_video_says_so(find, tmp_path):
     page.locator('.extra button', has_text=page.evaluate('T.wstatus')).click()
     page.wait_for_function("document.body.innerText.includes(T.err_save)", timeout=15000)
     assert not page.locator('.status').count()
+
+
+def test_exact_length_is_a_choice(find, made):
+    page = find(media=made('tall'))
+    page.locator('.extra button', has_text=page.evaluate('T.wstatus')).click()
+    page.wait_for_selector('.status .saves button')
+    assert page.evaluate('T.wshort') in page.locator('.status').inner_text()
+    assert '0:00–0:24' in page.locator('.status .saves button').first.inner_text()
+    page.locator('.status .exact').click()
+    page.wait_for_function("document.querySelector('.status .saves button').textContent.includes('0:30')")
+    assert not page.locator('#parthint').is_visible()
+    with page.expect_download(timeout=40000) as d:
+        page.locator('.status .saves button').nth(1).click()
+    assert abs(facts(d.value.path())[1] - 10) < .1
