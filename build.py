@@ -34,6 +34,7 @@ import apps_art
 apps_words.ART |= apps_art.ART
 import share_words
 import mytiktok_words
+import studio_words
 from langs2 import BY3, NEW3, PHOTOS3
 from langs3 import BY4, NEW4, PHOTOS4
 
@@ -47,7 +48,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Facebook': 'https://www.facebook.com/profile.php?id=61598402515198', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/', 'Threads': 'https://www.threads.com/@khalidmustafatech', 'GitHub': 'https://github.com/masterabdullahkhalid-oss'}
 EVERYWHERE = {**SOCIAL, 'TikTok': 'https://www.tiktok.com/@khalidmustafatech'}  # TikTok only on the apps page, never on the tool pages
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 57
+V = 58
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -265,6 +266,13 @@ def reads(c, root, skip=''):
     return ''.join(f'<li><a href="{root}guide/{g[0]}/">{e(g[4])}<span>{e(g[3])}</span></a></li>' for g in GUIDES if g[1] == c and g[0] != skip)
 
 
+def i18n(c):
+    """Every word the tools say, in one language: the page of the tools and Studio both read it."""
+    t = L[c]
+    ui = t['ui'] + [t['cover'], t['all'], PHOTOS[c]]
+    return dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5 + KEYS6 + KEYS7, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c] + MORE[c][1:] + CAPS[c] + SPEECH[c])) | {'err_fail': ui[KEYS.index('err_fail')] + ' ' + NOTICE[c][0], 'studio': studio_words.W.get(c, studio_words.W['en'])['h1'], 'studio_url': '/' + studio_home(c if c in studio_words.W else 'en')}
+
+
 def page(c, end=''):
     t = dict(L[c])
     ui = t['ui'] + [t['cover'], t['all'], PHOTOS[c]]
@@ -339,7 +347,7 @@ def page(c, end=''):
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}about.html">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a><br>{FOLLOW}<p class="notice">{e(NOTICE[c][0])} {e(t['rights'])} {e(NOTICE[c][1])} <a href="{root}privacy.html#copyright" hreflang="en">{e(NOTICE[c][2])}</a></p></div></footer>
 <template id="gift"><li>{gift(c, root, True)}</li></template><template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a></div></li></template><template id="friend">{friend(c, t)}</template>
-<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5 + KEYS6 + KEYS7, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c] + MORE[c][1:] + CAPS[c] + SPEECH[c])) | {'err_fail': ui[KEYS.index('err_fail')] + ' ' + NOTICE[c][0]})}</script>
+<script type="application/json" id="i18n">{js(i18n(c))}</script>
 <script src="{root}sources.js?v={V}"></script><script src="{root}app.js?v={V}"></script>{f'<script src="{root}ads.js?v={V}" defer></script>' if ADS and end != "viral-score/" else ""}
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
@@ -426,6 +434,7 @@ def news(c, root):
         inner = f'{demo}<h3>{e(name)}</h3><p>{e(text)}</p>'
         out += f'<li><a href="{url}">{inner}</a></li>' if url else f'<li><div>{inner}</div></li>'
     mine = f'<p class="tomine"><a href="{root}{mine_home(c)}">{icon("check")}{e(mytiktok_words.W[c]["find"])}</a></p>' if c in mytiktok_words.W else ''
+    mine += f'<p class="tomine"><a href="{root}{studio_home(c)}">{icon("video")}{e(studio_words.W[c]["h1"])}: {e(studio_words.W[c]["sub"])}</a></p>' if c in studio_words.W else ''
     return f'<section class="news"><h2>{e(h)}</h2><ul class="feat">{out}</ul>{mine}</section>\n'
 
 
@@ -598,6 +607,41 @@ def my_tiktok(c):
 '''
 
 
+# Studio: the visitor's own video, edited in the browser. Its policy lets only the speech models in (from Hugging Face) and no ads or counting.
+CSP_STUDIO = CSP.replace(" https://gc.zgo.at", '').replace("img-src 'self' https: data:", "img-src 'self' blob: data:").replace('media-src https: blob:', 'media-src blob:').replace("connect-src 'self' https:", "connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co").replace('frame-src https://www.tiktok.com; ', '').replace("form-action 'self'", "form-action 'none'")
+assert CSP_STUDIO != CSP and 'gc.zgo.at' not in CSP_STUDIO and 'tiktok.com' not in CSP_STUDIO
+studio_home = lambda c: folder(c) + 'studio/'
+STUDIO_CSS = re.sub(r'\s*\n\s*', '', (ROOT / 'studio.css').read_text(encoding='utf-8'))
+STUDIO_TOOLS = 'split trim shape compress mute sound words gif ring text'.split()
+
+
+def studio(c):
+    w, root, url = studio_words.W[c], '../' * (1 if c == 'en' else 2), BASE + studio_home(c)
+    home = root + folder(c)
+    alts = '\n' + ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{studio_home(k)}">' for k in studio_words.W) + f'<link rel="alternate" hreflang="x-default" href="{BASE}studio/">'
+    top = head(c, w['title'], w['desc'], url, root, alts).replace(f'content="{CSP}"', f'content="{CSP_STUDIO}"').replace(f' data-root="{root}"', f' data-root="{root}" data-home="{home}"', 1).replace('</style>', STUDIO_CSS + '</style>')
+    assert CSP_STUDIO in top
+    langs = ''.join(f'<a href="{root}{studio_home(k)}" hreflang="{k}" lang="{k}"{" aria-current=page" if k == c else ""}>{L[k]["name"]}</a>' for k in studio_words.W)
+    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': w['h1'] + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': w['desc'], 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'browserRequirements': 'Requires a current Chrome, Edge, Safari or Firefox', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}},
+              {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': w['h1'], 'item': url}]}]
+    t = L[c]
+    return top + f'''
+<script type="application/ld+json">{js(schema)}</script>
+</head><body>
+{bar(c, home, root)}
+<main class="wrap studio"><nav class="crumb"><a href="{home}">VidGrab</a> &rsaquo; {e(w['h1'])}</nav><h1>{e(w['h1'])}</h1><p class="sub">{e(w['sub'])}</p>
+<section id="drop"><input id="file" type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" hidden><button id="pick" class="save main1" type="button">{e(w['open'])}</button><span>{e(w['drop'])}</span><p class="safe">{icon("check")}<span>{e(w['priv'])}</span></p></section>
+<p id="note" class="note" role="status"></p>
+<section id="work" hidden><video id="view" controls playsinline preload="metadata"></video><p id="info" class="info"></p>
+<div class="saves"><button id="undo" class="again" type="button" disabled>{e(w['undo'])}</button><button id="another" class="again" type="button">{e(w['another'])}</button></div></section>
+<h2>{e(w['tools_h'])}</h2><div id="tools" class="tools"></div><div id="panel"></div>
+<nav class="langs" id="langs" aria-label="Language">{langs}</nav></main>
+<footer><div class="wrap"><a href="{home}">VidGrab</a> &middot; <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{root}credits.html" hreflang="en">Credits</a></div></footer>
+<script type="application/json" id="i18n">{js(i18n(c))}</script><script type="application/json" id="words">{js({k: v for k, v in w.items() if k not in {'title', 'desc', 'sub'}})}</script><script src="{root}studio.js?v={V}"></script>
+</body></html>
+'''
+
+
 def write(p, s):
     if p.endswith('.html'):
         s = s.replace('@@CHANGED@@', dated(p, s))
@@ -621,9 +665,11 @@ if __name__ == '__main__':
         write(apps_home(c) + 'index.html', apps_page(c))
     for c in mytiktok_words.W:
         write(mine_home(c) + 'index.html', my_tiktok(c))
+    for c in studio_words.W:
+        write(studio_home(c) + 'index.html', studio(c))
     for g in GUIDES:
         write(f'guide/{g[0]}/index.html', guide(g))
-    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [f'{BASE}guide/{g[0]}/' for g in GUIDES] + [BASE + p for p in ('privacy.html', 'terms.html', 'about.html', 'credits.html')] + [BASE + apps_home(c) for c in apps_words.W] + [BASE + mine_home(c) for c in mytiktok_words.W]
+    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [f'{BASE}guide/{g[0]}/' for g in GUIDES] + [BASE + p for p in ('privacy.html', 'terms.html', 'about.html', 'credits.html')] + [BASE + apps_home(c) for c in apps_words.W] + [BASE + mine_home(c) for c in mytiktok_words.W] + [BASE + studio_home(c) for c in studio_words.W]
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{SEEN[(u[len(BASE):] + 'index.html') if u.endswith('/') else u[len(BASE):]][1]}</lastmod></url>\n' for u in urls) + '</urlset>\n')
     write('manifest.webmanifest', json.dumps({'name': 'VidGrab Web', 'short_name': 'VidGrab', 'description': L['en']['desc'] + ' Also text and subtitles, translation, WhatsApp status parts, ZIP, GIF and profile reports.', 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#07131c', 'theme_color': '#07131c', 'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}], 'share_target': {'action': './', 'method': 'GET', 'enctype': 'application/x-www-form-urlencoded', 'params': {'title': 'title', 'text': 'text', 'url': 'url'}}}, indent=1))
     if OUT == ROOT:

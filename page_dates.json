@@ -16,7 +16,7 @@
 "2027-01-02"
 ],
 "ar/index.html": [
-"755b515a82439a97",
+"6ba1b9f84c7e74b8",
 "2027-01-02"
 ],
 "ar/mp3/index.html": [
@@ -38,6 +38,10 @@
 "ar/story/index.html": [
 "126a52d8b5e3efec",
 "2026-12-31"
+],
+"ar/studio/index.html": [
+"e3eda594b7cca858",
+"2027-01-02"
 ],
 "ar/viral-score/index.html": [
 "d560d9399e170553",
@@ -148,7 +152,7 @@
 "2027-01-02"
 ],
 "es/index.html": [
-"be7fdddd30128a23",
+"df32d295530624ec",
 "2027-01-02"
 ],
 "es/mp3/index.html": [
@@ -170,6 +174,10 @@
 "es/story/index.html": [
 "0fdebef67deeb241",
 "2026-12-31"
+],
+"es/studio/index.html": [
+"326d10227ca361f4",
+"2027-01-02"
 ],
 "es/viral-score/index.html": [
 "8203cd7ef45c1b7a",
@@ -368,7 +376,7 @@
 "2027-01-02"
 ],
 "hi/index.html": [
-"81e0d1e7bdc9d0c0",
+"0d506b72148ec5bf",
 "2027-01-02"
 ],
 "hi/mp3/index.html": [
@@ -390,6 +398,10 @@
 "hi/story/index.html": [
 "b16e977d1bfc90f3",
 "2026-12-31"
+],
+"hi/studio/index.html": [
+"9312311d6f599046",
+"2027-01-02"
 ],
 "hi/viral-score/index.html": [
 "bb80df4ce1ecc926",
@@ -424,7 +436,7 @@
 "2027-01-02"
 ],
 "id/index.html": [
-"3e7867fff0670a4a",
+"64fec991c1f096e1",
 "2027-01-02"
 ],
 "id/mp3/index.html": [
@@ -447,12 +459,16 @@
 "1a74aa1ae977288d",
 "2026-12-31"
 ],
+"id/studio/index.html": [
+"9f8aea883f8734bd",
+"2027-01-02"
+],
 "id/viral-score/index.html": [
 "c2317bcec8bd6dce",
 "2026-12-31"
 ],
 "index.html": [
-"3c21357870839ea2",
+"d99bd6f29c92e075",
 "2027-01-02"
 ],
 "it/index.html": [
@@ -620,7 +636,7 @@
 "2027-01-02"
 ],
 "pt/index.html": [
-"f2d675465665426e",
+"6f1a8fde34e62201",
 "2027-01-02"
 ],
 "pt/mp3/index.html": [
@@ -642,6 +658,10 @@
 "pt/story/index.html": [
 "fe3db687006afdf5",
 "2026-12-31"
+],
+"pt/studio/index.html": [
+"dea8fe35a7eef129",
+"2027-01-02"
 ],
 "pt/viral-score/index.html": [
 "2e4515d41588ffde",
@@ -676,7 +696,7 @@
 "2026-12-31"
 ],
 "roman-urdu/index.html": [
-"9e06bc02338427d8",
+"c0c46a1a3fb2c1f4",
 "2027-01-02"
 ],
 "roman-urdu/mp3/index.html": [
@@ -699,12 +719,16 @@
 "4a8e51e219eb065f",
 "2026-12-31"
 ],
+"roman-urdu/studio/index.html": [
+"ca990e4af0bdb8df",
+"2027-01-02"
+],
 "roman-urdu/viral-score/index.html": [
 "03de6260a2622f01",
 "2026-12-31"
 ],
 "ru/index.html": [
-"4258b8e09e832fd8",
+"ca6aaec71362e186",
 "2027-01-02"
 ],
 "ru/mp3/index.html": [
@@ -727,6 +751,10 @@
 "277a001656e4f0bd",
 "2026-12-31"
 ],
+"ru/studio/index.html": [
+"402b83978f75ba46",
+"2027-01-02"
+],
 "ru/viral-score/index.html": [
 "6e27adf5eba42e8c",
 "2026-12-31"
@@ -734,6 +762,10 @@
 "story/index.html": [
 "e9df045d1c3f77a0",
 "2026-12-31"
+],
+"studio/index.html": [
+"c217fb9cd86d4149",
+"2027-01-02"
 ],
 "terms.html": [
 "db4232e9165d516d",
@@ -764,7 +796,7 @@
 "2026-12-31"
 ],
 "tr/index.html": [
-"d0884f7465453415",
+"3cf041b77cde94ef",
 "2027-01-02"
 ],
 "tr/mp3/index.html": [
@@ -786,6 +818,10 @@
 "tr/story/index.html": [
 "2df0da0abcad8c2e",
 "2026-12-31"
+],
+"tr/studio/index.html": [
+"6e9438f9d3c94920",
+"2027-01-02"
 ],
 "tr/viral-score/index.html": [
 "1ac2e3b79f97125a",
@@ -820,7 +856,7 @@
 "2027-01-02"
 ],
 "ur/index.html": [
-"427be67b0781bfe8",
+"1d95ac1851643358",
 "2027-01-02"
 ],
 "ur/mp3/index.html": [
@@ -842,6 +878,10 @@
 "ur/story/index.html": [
 "506c9bee24707cab",
 "2026-12-31"
+],
+"ur/studio/index.html": [
+"eb036389b0ae4576",
+"2027-01-02"
 ],
 "ur/viral-score/index.html": [
 "60da81b8ecfbdf4e",

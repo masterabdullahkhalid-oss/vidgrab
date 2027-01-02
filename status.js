@@ -31,7 +31,7 @@ async function statusCuts(blob, each, long, exact) {
   return [...cuts, long];
 }
 
-async function statusPart(blob, from, to, onProgress) {
+async function statusPart(blob, from, to, onProgress, job = {}) {
   let input;
   try {
     const M = await cutterLib();
@@ -48,12 +48,14 @@ async function statusPart(blob, from, to, onProgress) {
       const target = new M.BufferTarget(), output = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target });
       const work = await M.Conversion.init({ ...way, input, output, trim: { start: from, end: to }, showWarnings: false });
       if (!work.isValid || !need.length || need.some(t => !work.utilizedTracks.includes(t))) continue;
+      job.stop = () => work.cancel(); // Studio's Cancel button
+      if (job.stopped) throw new Error('stopped');
       work.onProgress = p => onProgress(Math.min(99, Math.round(p * 100)));
       await work.execute();
       return new Blob([target.buffer], { type: 'video/mp4' });
     }
     throw new Error('cannot');
-  } catch { return slowPart(blob, from, to, onProgress); } finally { input?.dispose?.(); }
+  } catch (e) { if (job.stopped) throw e; return slowPart(blob, from, to, onProgress); } finally { input?.dispose?.(); }
 }
 
 async function slowPart(blob, from, to, onProgress) {

@@ -388,7 +388,7 @@ function fill(card, d, link) {
     extra.append(b);
   }
   if (at.sound.length) {
-    const b = mini('ring', T.cut, b => cutter(card, name, at.sound, again('sound'), b));
+    const b = mini('ring', T.cut, async b => { try { await helper('cutter.js'); } catch { say(T.err_net, true); return; } cutter(card, name, at.sound, again('sound'), b); });
     b.classList.add('cut');
     extra.append(b);
   }
@@ -403,6 +403,18 @@ function fill(card, d, link) {
   if (at.video.length && !photos.length) extra.append(mini('gif', T.wgif, async b => {
     try { await helper('gif.js'); } catch { say(T.err_net, true); return; }
     gifPanel(card, name, at.video, again('video'), b);
+  }));
+  // The saved video goes to Studio through this browser's own storage, and is taken out again there.
+  if (at.video.length && !photos.length && window.indexedDB) extra.append(mini('split', T.studio, async b => {
+    const blob = await getBlob(at.video, p => { b.lastChild.textContent = T.studio + (p ? ` ${p}%` : '…'); }, again('video'));
+    b.lastChild.textContent = T.studio;
+    if (!blob) { say(T.err_net, true); return; }
+    try {
+      const db = await new Promise((ok, no) => { const r = indexedDB.open('vg-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = no; });
+      await new Promise((ok, no) => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put({ blob, name }, 'in'); t.oncomplete = ok; t.onerror = no; });
+      db.close();
+      location.href = T.studio_url + '#in';
+    } catch { say(T.err_save, true); }
   }));
   if (d.title) extra.append(mini('globe', T.wtr, async b => {
     try { await helper('words.js'); } catch { say(T.err_net, true); return; }
@@ -711,90 +723,7 @@ function dare() {
   form.prepend(el('p', 'dare', T.friend.replace('{n}', n)));
 }
 
-// ---------- ringtone ----------
-let audio, playing;
-function hush() { if (playing) { playing.onended = null; try { playing.stop(); } catch { /* already over */ } playing.done(); playing = null; } }
 
-function wav(buf, from, to) {
-  const rate = buf.sampleRate, ch = Math.min(2, buf.numberOfChannels), a = Math.floor(from * rate), n = Math.min(buf.length, Math.floor(to * rate)) - a;
-  const v = new DataView(new ArrayBuffer(44 + n * ch * 2)), text = (p, s) => [...s].forEach((c, i) => v.setUint8(p + i, c.charCodeAt(0)));
-  text(0, 'RIFF'); v.setUint32(4, 36 + n * ch * 2, true); text(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate * ch * 2, true); v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true); text(36, 'data'); v.setUint32(40, n * ch * 2, true);
-  const data = [...Array(ch).keys()].map(i => buf.getChannelData(i)), up = rate * .01, down = Math.min(n / 4, rate * .4);
-  for (let i = 0, p = 44; i < n; i++) {
-    const soft = Math.min(1, i / up, (n - i) / down); // no click at the start, a short fade at the end
-    for (const d of data) { v.setInt16(p, Math.max(-1, Math.min(1, d[a + i] * soft)) * 32767, true); p += 2; }
-  }
-  return new Blob([v.buffer], { type: 'audio/wav' });
-}
-
-function wave(c, buf, from, to) {
-  const w = c.width = c.clientWidth * 2, h = c.height = c.clientHeight * 2, g = c.getContext('2d'), d = buf.getChannelData(0), bars = Math.floor(w / 10), step = Math.floor(d.length / bars), css = getComputedStyle(c);
-  let top = .01;
-  const peaks = Array.from({ length: bars }, (_, i) => { let m = 0; for (let k = i * step; k < (i + 1) * step; k += 16) m = Math.max(m, Math.abs(d[k])); top = Math.max(top, m); return m; });
-  peaks.forEach((m, i) => {
-    const t = i / bars * buf.duration, y = Math.max(4, m / top * h * .94);
-    g.fillStyle = css.getPropertyValue(t >= from && t <= to ? '--red' : '--line');
-    g.fillRect(i * 10, (h - y) / 2, 6, y);
-  });
-}
-
-async function cutter(card, name, urls, again, b) {
-  const main = card.querySelector('.main'), open = card.querySelector('.cutter');
-  if (open) { hush(); open.remove(); b.setAttribute('aria-expanded', 'false'); return; }
-  if (b.disabled) return;
-  audio ||= new (window.AudioContext || window.webkitAudioContext)();
-  b.disabled = true;
-  const label = b.lastChild;
-  let buf;
-  try {
-    const blob = await getBlob(urls, p => { label.textContent = T.cut + (p ? ` ${p}%` : '…'); }, again);
-    buf = await audio.decodeAudioData(await blob.arrayBuffer());
-  } catch { /* told below */ }
-  b.disabled = false;
-  label.textContent = T.cut;
-  if (!buf) { say(T.err_net, true); return; }
-  b.setAttribute('aria-expanded', 'true');
-  const box = el('div', 'panel cutter'), c = el('canvas', 'wave'), end = Math.floor(buf.duration * 10) / 10;
-  const slider = (text, value) => {
-    const row = el('label', 'slide'), r = el('input'), o = el('output');
-    r.type = 'range'; r.min = 0; r.max = end; r.step = .1; r.value = value;
-    row.append(el('span', '', text), r, o);
-    r.show = () => { o.textContent = clock(+r.value) + '.' + Math.round(r.value * 10) % 10; r.setAttribute('aria-valuetext', o.textContent); };
-    return row;
-  };
-  const a = slider(T.from, 0), z = slider(T.to, Math.min(end, 29)), from = a.children[1], to = z.children[1], least = Math.min(1, end);
-  const draw = () => { from.show(); to.show(); wave(c, buf, +from.value, +to.value); };
-  from.addEventListener('input', () => { if (+from.value > to.value - least) from.value = to.value - least; hush(); draw(); });
-  to.addEventListener('input', () => { if (+to.value < +from.value + least) to.value = +from.value + least; hush(); draw(); });
-  const row = el('div', 'saves'), listen = el('button', 'save', '▶ ' + T.listen), keep = el('button', 'save main1', T.savecut);
-  listen.type = keep.type = 'button';
-  listen.addEventListener('click', async () => {
-    if (playing?.box === box) { hush(); return; }
-    hush();
-    await audio.resume();
-    const s = playing = audio.createBufferSource();
-    s.box = box; s.buffer = buf; s.connect(audio.destination);
-    s.done = () => { listen.textContent = '▶ ' + T.listen; };
-    s.onended = hush;
-    s.start(0, +from.value, to.value - from.value);
-    listen.textContent = '■ ' + T.listen;
-  });
-  keep.addEventListener('click', () => {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(wav(buf, +from.value, +to.value));
-    link.download = name + '-ringtone.wav';
-    document.body.append(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-    keep.textContent = T.savecut + ' ✓';
-    say(T.saved);
-    hearts(keep); remember(card); offerApp(card);
-  });
-  row.append(keep, listen);
-  box.append(c, a, z, row);
-  main.querySelector('.extra').after(box);
-  draw();
-}
 
 // ---------- the last posts saved, kept only in this browser ----------
 const recentBox = $('recent');
@@ -911,7 +840,7 @@ function show(card) {
 async function stories(name) {
   tally('start-story-name');
   busy = true;
-  hush();
+  if (typeof hush === 'function') hush(); // the ringtone player lives in cutter.js
   working(true);
   list.replaceChildren();
   refresh();
@@ -944,7 +873,7 @@ async function run(text) {
   tally('start-' + (MODE || 'video'));
   clearTimeout(test); rests = 0; document.querySelector('.tryall')?.remove();
   busy = true;
-  hush();
+  if (typeof hush === 'function') hush(); // the ringtone player lives in cutter.js
   working(true);
   list.replaceChildren();
   refresh();

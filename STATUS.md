@@ -67,3 +67,28 @@ Where the shape of the file comes from: three guides of autumn 2026 (wrapped.van
 The watch of stage 2 stays without WATCH_LINK: TikWM reads other accounts' videos but refused 5 of 5 of ours on 2 Jan 2027, so it would raise false alarms.
 
 Not tested: A REAL TikTok data file, a real phone, iPhone, TikTok's own menu names in each language, native speakers, a real calendar app.
+
+# Stage 4, Studio (`/studio/`, V=58, branch `stage-4`)
+
+Tests on this computer, real Chrome on Windows, 2 Jan 2027: `test_studio` 16 (every result read back with ffprobe).
+
+| Point | State | Proof |
+|---|---|---|
+| Open by button, drop, paste | done | `test_open_shows_facts_and_unlocks_tools`, bad file gets a plain sentence |
+| Phone Share menu (file share target) | NOT done | needs a service worker POST handler; left for stage 7 |
+| 1 WhatsApp parts, 3 GIF/sticker/frame, subtitles panel, ringtone | done, same code as the tool pages (`status.js`, `gif.js`, `words.js`, `cutter.js` now lazy) | `test_split_for_status_and_gif_use_the_open_video`, `test_ringtone_and_speech_panels_open`. Speech itself is still tested in `test_speech` only |
+| 2 Trim | done | length read back 2.5 to 3.6 s for a 3 s cut; Cancel calls Mediabunny `cancel()` |
+| 4 Make smaller (fit under X MB) | done | 1 MB wanted, result <= 1.03 MB, one more try with 80% when it is over |
+| 5 Sound by copy (M4A) | done | no video stream, AAC, >3 s. MP3 NOT done: `@mediabunny/mp3-encoder` is built on LAME (LGPL); owner must decide before it enters `vendor/` |
+| 6 Shape 9:16, 1:1, 16:9 | done | 720x1280, 720x720, 1280x720 read back; "whole picture" or "fill the frame" |
+| 7 Stylish text, 6 looks, Urdu/Arabic, emoji | done | PNG with transparent background; Urdu sample and emoji saved; fonts are the system's. The OFL Nastaliq/Naskh fonts wait for stage 5 point 6 |
+| 8 Mute | done | no audio stream, picture still H.264 |
+| Undo | done | `test_trim_then_undo` |
+| "Edit in Studio" on a saved TikTok post | done | `test_a_saved_video_arrives_from_the_tool_page`; the video is handed over by IndexedDB and deleted on arrival |
+| Other sites' links | done | pasted Instagram link says plainly that it is not fetched |
+| Hide what the browser cannot do | done | shape and smaller need VideoEncoder; speech needs OfflineAudioContext; sound tools need a sound track |
+| Languages | 10 (en, ur, ur-Latn, hi, ar, id, es, pt, ru, tr), read by no native speaker. Tool labels come from the 28-language tool words |
+| Policy of the page | no ads, no counting, only Hugging Face hosts for the speech model | `CSP_STUDIO` in `build.py`; test: no request leaves the site |
+| Also | `/apps/` Pause button now has its name from the first moment (axe flake) | |
+
+Not tested: a real phone, iPhone (saving to Photos), a very long or 4K video, 200% zoom, screen reader, slow devices (shape and smaller encode every frame).
