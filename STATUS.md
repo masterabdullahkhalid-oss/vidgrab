@@ -43,9 +43,9 @@ Tests, 2 Jan 2027: 55 in all (`test_sources` 13 new).
 
 Not tested: a real failure of TikWM, slow mobile networks where 8 s may be short, the new sentences by native speakers.
 
-# Stage 3, My TikTok (`/my-tiktok/`, branch stage-3, V=57, NOT live)
+# Stage 3, My TikTok (`/my-tiktok/`, LIVE since 2 Jan 2027, V=57, tag v57, 00a438e0)
 
-The first version (f1dd0da1, on GitHub's stage-3) must not go live; this one replaces it.
+GitHub run 53292926230: all 8 jobs green. Live look: home, `/ur/`, `/apps/`, My TikTok in English and Urdu without errors and without any other host; a real TikTok video found and saved.
 Tests on this computer, 2 Jan 2027: all 98 passed (`test_mine` 38, pages 32, parts 8, sources 13, speech 7); two timed out once while another chat ran an emulator and passed when run again. `test_mine` uses invented files only. 10 languages: en, ur, roman-urdu, hi, ar, id, es, pt, ru, tr.
 
 | Point | State | Proof |
