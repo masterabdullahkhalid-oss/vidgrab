@@ -1,0 +1,60 @@
+# Runs the tests in real Chrome on every push to a stage branch, and by hand. It publishes nothing.
+name: tests
+on:
+  push:
+    branches: ['stage-*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [test_pages, test_parts, test_speech]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: pip install pytest==9.2.0 playwright==1.66.1
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+      - run: playwright install --with-deps chrome
+      - run: python -m pytest -q tests/${{ matrix.part }}.py
+  built:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      # The pages in the repository must be the ones build.py makes.
+      - run: python build.py && git diff --exit-code
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Scores not below today's
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 &
+          sleep 2
+          for page in "" apps/; do
+            npx --yes lighthouse@13.9.1 "http://127.0.0.1:8080/$page" --quiet --chrome-flags=--headless=new --output=json --output-path=out.json
+            PAGE="$page" python3 - <<'PY'
+          import json, os
+          got = {k: round(v['score'] * 100) for k, v in json.load(open('out.json'))['categories'].items()}
+          page = os.environ['PAGE']
+          need = {'performance': 90, 'accessibility': 100, 'best-practices': 96, 'seo': 100}
+          print(page or 'home', got)
+          low = {k: got.get(k) for k in need if got.get(k, 0) < need[k]}
+          raise SystemExit(f'below the budget: {low}' if low else 0)
+          PY
+          done

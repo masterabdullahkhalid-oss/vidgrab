@@ -5,6 +5,7 @@ import html
 import json
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 from extra import N, ROMAN
@@ -58,7 +59,9 @@ SLOTS = ('6757121519', '7069092644')
 if sys.argv[1:2] == ['ads']:
     ADS = True
 ADS_TAG = '<meta name="google-adsense-account" content="ca-pub-7539702293068899">\n'
-DATE = '2026-12-31'
+TODAY = date.today().isoformat()
+DATES = ROOT / 'page_dates.json'  # for each page: a fingerprint of what a visitor reads, and the day it last changed
+SEEN = json.loads(DATES.read_text(encoding='utf-8')) if DATES.exists() else {}
 
 KEYS = 'loading queued video hd sound photo saving saved open retry max err_none err_fail err_net err_busy err_save err_paste cover all photos'.split()
 KEYS2 = 'copy copied cut from to listen savecut recent clear phone scan theme'.split()
@@ -319,7 +322,7 @@ def page(c, end=''):
 <div class="bar"><p id="status" role="status"></p><button id="saveall" type="button" hidden>{e(t['saveall'])}</button></div>
 <ul id="results"></ul>
 <div id="recent" hidden><div class="rhead"><h2>{e(t['u'][7])}</h2><button class="link" id="forget" type="button">{e(t['u'][8])}</button></div><div class="rlist"></div></div>
-<ul class="chips">{''.join(f'<li>{icon("check")}{e(x)}</li>' for x in t['chips'])}</ul>
+<ul class="chips" tabindex="0">{''.join(f'<li>{icon("check")}{e(x)}</li>' for x in t['chips'])}</ul>
 <div class="tools"><button id="add" type="button" hidden>{e(t['add'])}</button><button id="share" type="button">{e(t['share'])}</button></div>
 <section><h2>{e(t['how'])}</h2><ol class="steps">{''.join(f'<li><span>{e(x)}</span></li>' for x in t['steps'])}</ol></section>
 {news(c, root) if end == '' else ''}{dareme}<section><h2>{e(t['why_h'])}</h2><ul class="why6">{why}</ul></section>
@@ -428,7 +431,7 @@ def guide(g):
     body = ''.join(f'<h2>{e(h)}</h2>' + ''.join('<ol>' + ''.join(f'<li>{e(y)}</li>' for y in x) + '</ol>' if isinstance(x, list) else f'<p>{e(x)}</p>' for x in items) for h, items in secs)
     home = root + folder(c)
     more = reads(c, root, slug) or reads('en', root)
-    schema = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': h1, 'description': desc, 'inLanguage': c, 'datePublished': '2026-12-28', 'dateModified': DATE, 'image': f'{BASE}og/{c}.jpg', 'author': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE + 'about.html', 'sameAs': list(SOCIAL.values())}, 'mainEntityOfPage': url},
+    schema = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': h1, 'description': desc, 'inLanguage': c, 'datePublished': '2026-12-28', 'dateModified': '@@CHANGED@@', 'image': f'{BASE}og/{c}.jpg', 'author': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': SITE + 'about.html', 'sameAs': list(SOCIAL.values())}, 'mainEntityOfPage': url},
               {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': h1, 'item': url}]}]
     return head(c, title, desc, url, root) + f'''
 <script type="application/ld+json">{js(schema)}</script>
@@ -451,7 +454,7 @@ ADS_TEXT = '''<h2>Google ads and cookies</h2>
 <p>The link you paste and the files you save are not given to the ad companies by us. In the European Economic Area, the United Kingdom and Switzerland this site loads no ads for now.</p>
 ''' + ''.join(f'<details lang="{k}"{" dir=rtl" if k in ("ur", "ar") else ""}><summary>{L[k]["name"]}</summary><p>{html.escape(v[1])}</p></details>' for k, v in AD_WORDS.items() if k != 'en') + '\n' if ADS else ''
 
-FOOT = f'''<footer><div class="wrap"><a href="./">VidGrab</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="about.html">About and contact</a> &middot; <a href="{SITE}about.html">Khalid Mustafa Tech</a> &middot; {FOLLOW}</div></footer>'''
+FOOT = f'''<footer><div class="wrap"><a href="./">VidGrab</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="about.html">About and contact</a> &middot; <a href="credits.html">Credits</a> &middot; <a href="{SITE}about.html">Khalid Mustafa Tech</a> &middot; {FOLLOW}</div></footer>'''
 
 TERMS = f'''
 {bar('en', './', './')}
@@ -507,7 +510,7 @@ PRIVACY = f'''
 {ADS_TEXT}<h2>What stays on your device</h2>
 <p>If you have allowed your browser to let this page read the clipboard, the page looks there for a TikTok link when you open it or come back to it, and puts that link in the box. Anything else in the clipboard is ignored. Nothing is sent until you tap Download.</p>
 <p>The page remembers your choice of light or dark and the last twelve posts you saved, so that you can open them again. This list is kept only in your browser and is not sent to us. The Clear button beside the list removes it. Ringtones are cut and videos of photo posts, scores and battles are made inside your browser, and the code for opening a video on your phone is drawn there too.</p>
-<p>The page with all our apps reads its list of apps and icons from GitHub (raw.githubusercontent.com and api.github.com), which receives your IP address and browser details.</p>
+<p>The page with all our apps reads its list of apps and icons from GitHub (raw.githubusercontent.com and api.github.com), or from a copy at cdn.jsdelivr.net when GitHub does not answer. Whichever it is receives your IP address and browser details.</p>
 <h2 id="copyright">Copyright</h2>
 <p>Videos belong to the people who made them. Save only your own videos or ones you have permission to keep, and follow TikTok’s terms and your local law. VidGrab does not host, copy or list any video, and it does not open private videos.</p>
 <p>If you hold rights in a work and have a concern about this page, write to <a href="mailto:{MAIL}">{MAIL}</a>.</p>
@@ -521,7 +524,33 @@ PRIVACY = f'''
 OUT = Path(sys.argv[2]) if ADS and len(sys.argv) > 2 else ROOT
 
 
+def dated(p, s):
+    """The day this page last changed for a reader. Styles, scripts and version numbers do not count."""
+    told = re.sub(r'<(script|style)(?![^>]*ld\+json)[^>]*>.*?</\1>|<meta http-equiv[^>]*>|\?v=\d+| (?!href=|content=|alt=|src=)[\w-]+="[^"]*"', '', s, flags=re.S)
+    mark = hashlib.sha256(told.encode()).hexdigest()[:16]
+    if SEEN.get(p, [''])[0] != mark:
+        SEEN[p] = [mark, TODAY]
+    return SEEN[p][1]
+
+
+# Every module that is not ours, with its version. Add a line here whenever something enters vendor/.
+CREDITS = f'''
+{bar('en', './', './')}
+<main class="wrap doc"><h1>Credits and licences</h1>
+<p class="sub">VidGrab is our own work, with the help of these open programs. Thank you to the people who made them.</p>
+<h2>Programs kept on this site</h2>
+<ul class="know"><li><b><a href="https://github.com/huggingface/transformers.js">Transformers.js 3.7.1</a></b> by Hugging Face runs the speech reader in your browser. <a href="./vendor/transformers-3.7.1/LICENSE">Apache License 2.0</a>.</li><li><b><a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a></b> by Microsoft does the calculating inside Transformers.js. MIT License.</li><li><b><a href="https://github.com/Vanilagy/mediabunny">Mediabunny 1.66.8</a></b> by Vanilagy cuts a video into WhatsApp status parts. <a href="./vendor/mediabunny-1.66.8/LICENSE">Mozilla Public License 2.0</a>. Its source code is at the link, and we have not changed it.</li></ul>
+<h2>Models your browser loads</h2>
+<ul class="know"><li><b><a href="https://huggingface.co/openai/whisper-tiny">Whisper tiny</a> and <a href="https://huggingface.co/openai/whisper-base">Whisper base</a></b> by OpenAI turn speech into text. Apache License 2.0. The browser versions are by Xenova: <a href="https://huggingface.co/Xenova/whisper-tiny">tiny</a>, <a href="https://huggingface.co/Xenova/whisper-base">base</a>. They come from Hugging Face, and only when you ask for the words of a video.</li></ul>
+</main>
+{FOOT}
+</body></html>
+'''
+
+
 def write(p, s):
+    if p.endswith('.html'):
+        s = s.replace('@@CHANGED@@', dated(p, s))
     (OUT / p).parent.mkdir(parents=True, exist_ok=True)
     (OUT / p).write_text(s, encoding='utf-8', newline='\n')
 
@@ -533,16 +562,19 @@ if __name__ == '__main__':
     write('privacy.html', head('en', 'Privacy and copyright – VidGrab Web', 'What VidGrab Web sends, to whom, and how to raise a copyright concern.', BASE + 'privacy.html', './') + '\n</head><body>' + PRIVACY)
     write('terms.html', head('en', 'Terms of use – VidGrab Web', 'What you may and may not do with VidGrab Web, in plain words.', BASE + 'terms.html', './') + '\n</head><body>' + TERMS)
     write('about.html', head('en', 'About and contact – VidGrab Web', 'Who makes VidGrab Web, what it can do, and how to reach us.', BASE + 'about.html', './') + '\n</head><body>' + ABOUT)
+    write('credits.html', head('en', 'Credits and licences – VidGrab Web', 'The open programs and models that VidGrab Web uses, who made them, and their licences.', BASE + 'credits.html', './') + '\n</head><body>' + CREDITS)
     # GitHub Pages shows this file for any address that does not exist, at any depth: so every address in it starts at the root.
     write('404.html', head('en', 'Page not found | VidGrab', 'This page does not exist.', BASE, '/', '<meta name="robots" content="noindex">') + '\n</head><body>' + bar('en', '/', '/')
           + '<main class="wrap doc"><h1>This page does not exist</h1><p class="sub">The address may be old or mistyped. The tools are all here:</p><p style="margin:26px 0"><a class="install" href="/">Open VidGrab</a></p>'
-          + '<nav class="langs" aria-label="Language">' + ''.join(f'<a href="/{folder(k)}" hreflang="{k}" lang="{k}">{v["name"]}</a>' for k, v in L.items()) + '</nav></main>' + FOOT.replace('href="./', 'href="/').replace('href="privacy', 'href="/privacy').replace('href="terms', 'href="/terms').replace('href="about', 'href="/about') + '\n</body></html>\n')
+          + '<nav class="langs" aria-label="Language">' + ''.join(f'<a href="/{folder(k)}" hreflang="{k}" lang="{k}">{v["name"]}</a>' for k, v in L.items()) + '</nav></main>' + FOOT.replace('href="./', 'href="/').replace('href="privacy', 'href="/privacy').replace('href="terms', 'href="/terms').replace('href="about', 'href="/about').replace('href="credits', 'href="/credits') + '\n</body></html>\n')
     for c in apps_words.W:
         write(apps_home(c) + 'index.html', apps_page(c))
     for g in GUIDES:
         write(f'guide/{g[0]}/index.html', guide(g))
-    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [f'{BASE}guide/{g[0]}/' for g in GUIDES] + [BASE + p for p in ('privacy.html', 'terms.html', 'about.html')] + [BASE + apps_home(c) for c in apps_words.W]
-    write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{DATE}</lastmod></url>\n' for u in urls) + '</urlset>\n')
+    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [f'{BASE}guide/{g[0]}/' for g in GUIDES] + [BASE + p for p in ('privacy.html', 'terms.html', 'about.html', 'credits.html')] + [BASE + apps_home(c) for c in apps_words.W]
+    write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{SEEN[(u[len(BASE):] + 'index.html') if u.endswith('/') else u[len(BASE):]][1]}</lastmod></url>\n' for u in urls) + '</urlset>\n')
     write('manifest.webmanifest', json.dumps({'name': 'VidGrab Web', 'short_name': 'VidGrab', 'description': L['en']['desc'] + ' Also text and subtitles, translation, WhatsApp status parts, ZIP, GIF and profile reports.', 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#07131c', 'theme_color': '#07131c', 'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}], 'share_target': {'action': './', 'method': 'GET', 'enctype': 'application/x-www-form-urlencoded', 'params': {'title': 'title', 'text': 'text', 'url': 'url'}}}, indent=1))
+    if OUT == ROOT:
+        DATES.write_text(json.dumps(SEEN, indent=0, sort_keys=True) + '\n', encoding='utf-8', newline='\n')
     write('.nojekyll', '')
     print('built', len(L), 'languages')

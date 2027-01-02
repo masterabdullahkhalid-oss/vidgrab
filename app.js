@@ -420,7 +420,7 @@ function fill(card, d, link) {
     try { await helper('words.js'); } catch { say(T.err_net, true); return; }
     words(card, name, at.video, again('video'), b, d.title);
   }));
-  if (at.video.length && !photos.length && d.duration > 15 && window.VideoEncoder && window.VideoFrame) extra.append(mini('split', T.wstatus, async b => {
+  if (at.video.length && !photos.length && d.duration > 15 && window.VideoEncoder && window.VideoFrame) extra.append(mini('split', T.wstatus + ' · 0.2 MB', async b => {
     try { await helper('status.js'); } catch { say(T.err_net, true); return; }
     statusParts(card, name, at.video, again('video'), b);
   }));

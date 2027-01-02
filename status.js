@@ -1,6 +1,61 @@
 // A long video cut into short parts for a WhatsApp status. Each part is made in this browser when its
 // button is pressed, so a long video never fills the memory of a phone and nothing is uploaded.
+// Cuts fall on key frames (pictures that stand alone), so the video and its sound are copied, not encoded again:
+// about 0.1 seconds for a part and not a bit of quality lost. Where a video has no such picture near the wanted
+// length, Mediabunny encodes that part exactly. If it cannot, the old way (slowPart) draws every frame.
+const CUTTER = 'vendor/mediabunny-1.66.8/mediabunny.min.mjs';
+let mediaLib;
+const cutterLib = () => mediaLib ||= import(new URL(document.documentElement.dataset.root + CUTTER, location.href).href).catch(e => { mediaLib = null; throw e; });
+
+// Where each part starts and ends. No part is longer than `each`; one is shorter when a key frame asks for it.
+async function statusCuts(blob, each, long) {
+  let video = null, sink, zero = 0;
+  try {
+    const M = await cutterLib(), input = new M.Input({ formats: M.ALL_FORMATS, source: new M.BlobSource(blob) });
+    video = await input.getPrimaryVideoTrack();
+    sink = new M.EncodedPacketSink(video);
+    zero = Math.max(0, await video.getFirstTimestamp());
+  } catch { video = null; }
+  const cuts = [0];
+  let from = 0;
+  while (long - from > each + .25) { // a last piece under a quarter second joins the one before
+    let to = from + each;
+    if (video) {
+      try {
+        const key = await sink.getKeyPacket(to + zero, { verifyKeyPackets: true });
+        if (key && key.timestamp - zero > from + each * .6) to = key.timestamp - zero;
+      } catch { /* an exact cut, then */ }
+    }
+    cuts.push(from = to);
+  }
+  return [...cuts, long];
+}
+
 async function statusPart(blob, from, to, onProgress) {
+  let input;
+  try {
+    const M = await cutterLib();
+    input = new M.Input({ formats: M.ALL_FORMATS, source: new M.BlobSource(blob) });
+    const need = [await input.getPrimaryVideoTrack(), await input.getPrimaryAudioTrack()].filter(Boolean);
+    // First a copy. It may start at most a twentieth of a second off: more would hide seconds of video in the file
+    // that some players show all the same, with the sound out of step. Then an exact cut, encoded again. Asking for
+    // a bitrate means encoding, so the copy must not name one.
+    for (const way of [
+      { copy: { mode: 'forced', boundaryTolerance: .05 }, video: { codec: 'avc' }, audio: { codec: 'aac' } },
+      { copy: false, video: { codec: 'avc', bitrate: 4e6 }, audio: { codec: 'aac', bitrate: 128e3 } },
+    ]) {
+      const target = new M.BufferTarget(), output = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+      const work = await M.Conversion.init({ ...way, input, output, trim: { start: from, end: to }, showWarnings: false });
+      if (!work.isValid || !need.length || need.some(t => !work.utilizedTracks.includes(t))) continue;
+      work.onProgress = p => onProgress(Math.min(99, Math.round(p * 100)));
+      await work.execute();
+      return new Blob([target.buffer], { type: 'video/mp4' });
+    }
+    throw new Error('cannot');
+  } catch { return slowPart(blob, from, to, onProgress); } finally { input?.dispose?.(); }
+}
+
+async function slowPart(blob, from, to, onProgress) {
   await helper('clip.js');
   const v = document.createElement('video');
   v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(blob);
@@ -42,11 +97,13 @@ async function statusParts(card, name, urls, again, b) {
   head.style.gridTemplateColumns = 'auto minmax(0,1fr)';
   for (const s of [30, 60, 15]) { const o = el('option', '', s + ' s'); o.value = s; pick.append(o); }
   head.append(el('span', '', T.wlen), pick);
-  const draw = () => {
-    const each = +pick.value, count = Math.max(1, Math.ceil(long / each - .25)); // a last piece under a quarter second joins the one before
+  let asked = 0;
+  const draw = async () => {
+    const mine = ++asked, cuts = await statusCuts(blob, +pick.value, long), count = cuts.length - 1;
+    if (mine !== asked) return; // another length was chosen meanwhile
     list.replaceChildren();
     for (let i = 0; i < count; i++) {
-      const from = i * each, to = i === count - 1 ? long : (i + 1) * each, tag = `${T.wpart} ${i + 1}/${count} · ${clock(from)}–${clock(to)}`;
+      const from = cuts[i], to = cuts[i + 1], tag = `${T.wpart} ${i + 1}/${count} · ${clock(from)}–${clock(to)}`;
       const one = el('button', 'save film', tag);
       one.type = 'button';
       one.addEventListener('click', async () => {

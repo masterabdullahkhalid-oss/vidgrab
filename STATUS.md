@@ -1,12 +1,23 @@
-# Status against the master prompt (branch stage-1, not live; live is V=54)
+# Status against the master prompt (branch stage-1, V=55, not live; live is V=54)
+
+Tests, 2 Jan 2027, real Chrome on Windows: `python -m pytest -q tests` = 36 passed (`test_pages` 23, `test_parts` 6, `test_speech` 7).
 
 | Stage 1 | State | Proof |
 |---|---|---|
-| Speech: language, task, codes, run again, second reader, own library | done, except as noted | `python -m pytest tests` : 7 passed, 2 Jan 2027, real Chrome 159, real Whisper tiny, English speech |
-| Test system | partly | `tests/conftest.py` (fake TikWM), `tests/test_speech.py`; no GitHub Actions, axe, budgets or other test videos yet |
-| WhatsApp parts with Mediabunny | not started | |
-| `wneedchrome` text | not started | source checked: developer.chrome.com/docs/ai/translator-api, Android from Chrome 161 on supported devices |
-| Sitemap dates, `/apps/`, long titles | not started | |
+| Speech: language, task, codes, run again, second reader, own library | done | `test_speech.py`, real Whisper, English speech; the better reader read the same sentence correctly in 42 s, download included (by hand) |
+| WhatsApp parts with Mediabunny 1.66.8 | done | `test_parts.py`. 720x1280 video on this computer: copied 25 s part 0.07 s, picture identical bit for bit; exact cut 4.2 s per 10 s; old way 26 s per 10 s |
+| `wneedchrome` in 28 languages | done | `caption_words.py`; source developer.chrome.com/docs/ai/translator-api; no native speaker has read them |
+| Sitemap dates | done | `page_dates.json` (fingerprint per page, build.py); test compares it with `sitemap.xml` |
+| `/apps/` | done | LCP 2.3 and 2.4 s with slow processor (4x) and 4.8 Mbit/s, local, two runs; no label mismatch left in the code; en and id descriptions shortened |
+| `ru` title | done | 66 to 56 characters. Ten other titles have 63 to 65 and were left, to keep their place in search |
+| Test system | partly | written: `.github/workflows/tests.yml` (tests, build check, Lighthouse). NEVER RUN: needs a push |
+| `/credits.html` | done | test: everything in `vendor/` must be named there |
 
-Not tested in speech: real Urdu, Hindi or Arabic speech, the better reader (whisper-base), the guess from a caption,
-translated captions, a real phone, iPhone, and how the new panel looks (360 px, desktop, dark, Urdu).
+How a part is cut: on the last key frame before the wanted length, so a part is never longer than chosen but may be
+shorter (30 s can become 25 s). No key frame after 60% of the length: exact cut, encoded. Mediabunny fails: old way.
+Mediabunny's own default is not used: it hides the seconds since the last key frame in the file, and a player that
+ignores the edit list would show them with the sound out of step. A `bitrate` in the options forces encoding.
+
+Not tested: real Urdu, Hindi or Arabic speech; language guess from a caption; translated captions; a real phone,
+iPhone, real WhatsApp, live TikTok files (how often they have key frames); HDR, slow 3G, screen reader by ear;
+Lighthouse (no Node here, PageSpeed quota was used up).
