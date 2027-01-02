@@ -150,25 +150,55 @@ def test_direct_addresses_are_offered_as_links(mine):
     assert page.locator('.mlist a').count() == 1
 
 
-def test_remember_compare_delete(mine):
+def test_list_for_next_time_is_a_file(mine, tmp_path):
     page = mine()
     give(page, old_shape())
     page.wait_for_selector('.mlist')
-    page.locator('.mbody .saves button').nth(1).click()
+    with page.expect_download() as d:
+        page.locator('.mbody .saves').last.locator('button').nth(1).click()
+    kept = tmp_path / 'list.json'
+    d.value.save_as(kept)
     later = old_shape()
-    later['Activity']['Follower List']['FansList'] = [{'Date': '2026-01-02 03:04:05', 'UserName': n} for n in ('ann', 'new.one')]
-    page.reload()
-    give(page, later)
-    page.wait_for_selector('.mlist')
-    assert counts(page) == [2, 1, 1, 3, 1]
+    later['Activity']['Follower List']['FansList'] = [{'Date': '2026-01-02 03:04:05', 'UserName': n} for n in ('Ann', 'new.one')]
+    for older in (kept.read_bytes(), json.dumps(old_shape()).encode(), zipped(json.dumps(new_shape()))):
+        give(page, later)
+        page.wait_for_selector('#pick:enabled')
+        page.wait_for_selector('.mpick button:nth-child(4)', state='detached')
+        page.set_input_files('#older', {'name': 'older', 'mimeType': 'application/octet-stream', 'buffer': older})
+        page.wait_for_selector('.mpick button:nth-child(5)')
+        assert counts(page) == [3, 1, 2, 1, 1]
+        assert '@bob' in page.locator('.mlist').inner_text()
     page.click('#wipe')
     assert page.evaluate('localStorage.length') == 0 and not page.locator('.mlist').count()
+
+
+def test_private_bytes_are_stepped_over(mine):
+    """Messages, logins and contact data are not even turned into text."""
+    page = mine()
+    page.evaluate("""() => { window.read = ''; const d = TextDecoder.prototype.decode, p = JSON.parse;
+        TextDecoder.prototype.decode = function (...a) { const s = d.apply(this, a); window.read += s; return s; };
+        JSON.parse = function (s, ...a) { window.read += s; return p.call(this, s, ...a); }; }""")
+    for shape in (old_shape(), new_shape()):
+        page.evaluate("document.getElementById('out').replaceChildren()")
+        give(page, zipped(json.dumps(shape)), 'a.zip')
+        page.wait_for_selector('.mlist')
+    told = page.evaluate('window.read')
+    assert 'zoe' in told and SECRET not in told
+
+
+def test_light_and_dark_button(mine):
+    page = mine()
+    seen = []
+    for _ in range(2):
+        page.click('#theme')
+        seen.append(page.evaluate('document.documentElement.dataset.theme'))
+    assert seen == ['dark', 'light']
 
 
 def test_year_numbers_and_picture(mine):
     page = mine()
     y = page.evaluate('MyData.year(MyData.pick(%s), 2026)' % json.dumps(old_shape()))
-    assert (y['history'], y['likes'], y['favs'], y['comments'], y['posts'], y['top']) == (3, 6, 0, 1, 3, 4)
+    assert (y['history'], y['likes'], y['favs'], y['posts'], y['top']) == (3, 6, 0, 3, 4)
     assert abs(y['hours'] - 70 / 3600) < 1e-6  # 30 seconds, and twice 20
     give(page, old_shape())
     page.wait_for_selector('.mlist')
@@ -190,7 +220,7 @@ def bomb():
 
 
 @pytest.mark.parametrize('data,name,said', [
-    (b'hello', 'a.json', 'kind'), (b'', 'a.json', 'kind'), (b'PK\x03\x04broken', 'a.zip', 'kind'), (b'Date: 2026', 'Following.txt', 'txt'),
+    (b'hello', 'a.json', 'kind'), (b'', 'a.json', 'kind'), (b'PK\x03\x04broken', 'a.zip', 'kind'), (b'{"Activity": {"Follower List": {"FansList": [{"Date"', 'a.json', 'kind'), (b'Date: 2026', 'Following.txt', 'txt'),
     (zipped('x', 'Following.txt'), 'a.zip', 'txt'), ({'a': 1}, 'a.json', 'none'), ([1, 2], 'a.json', 'none'), ('bomb', 'a.zip', 'big')], ids=str)
 def test_wrong_files_are_explained(mine, data, name, said):
     page = mine()

@@ -28,7 +28,7 @@ from score import S
 from story import STORY
 from words import WORDS
 from langs4 import BY5, NEW5, PHOTOS5, VS5
-from langs import BY2, NEW2, PHOTOS2, SEARCHED
+from langs import BY2, LEAD, NEW2, PHOTOS2, SEARCHED
 import apps_words
 import apps_art
 apps_words.ART |= apps_art.ART
@@ -165,6 +165,8 @@ GUIDES += GUIDES2 + GUIDES3 + GUIDES4 + GUIDES5
 for _k, (_t, _h) in SEARCHED.items():
     L[_k]['t'] = (_t, L[_k]['t'][1])
     L[_k]['h'] = _h or L[_k]['h']
+for _k, _s in LEAD.items():
+    L[_k]['sub'] = _s
 TOOLS = {'': 'video', 'mp3/': 'sound', 'photo/': 'photo', 'story/': 'story', 'ringtone/': 'ring', 'viral-score/': 'score'}  # folder: what the page puts first
 APP_PAGES = {'id', 'pt', 'es', 'ar', 'hi', 'fil'}  # languages the app's own page exists in
 RTL = {'ar', 'ur'}
@@ -507,7 +509,7 @@ PRIVACY = f'''
 <p>Effective 31 December 2026. This page is about VidGrab Web. The Android app has <a href="{SITE}privacy/vidgrab.html">its own policy</a>.</p>
 <h2>What happens to your link</h2>
 <p>VidGrab Web runs in your browser. We have no server and no account system{"" if ADS else " and no ads on this page"}, and we do not receive or keep your links or files.</p>
-<ul class="know"><li><b>My TikTok</b> (the page that opens your TikTok data file) sends nothing at all. The file is read in your browser; the page is not allowed to contact any other address and has no ads and no visitor counting. Only if you press “Remember for next time” are the names of your followers kept, in this browser, until you press “Delete everything”.</li><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page, and <b>Cloudflare</b> delivers it and protects it from attacks. Both receive your IP address and ordinary browser details, as any web host does.</li><li><b>GoatCounter (goatcounter.com)</b> counts visits for us: the page address, the page you came from, your country, browser and screen size. It also counts taps on the banner of our own app, and which steps are used here: paste, download, save, share or an error. Only the name of the step is counted, never your link or the video. It sets no cookies and does not receive the links you enter.</li><li><b>Hugging Face</b> delivers the speech reader the first time you use “What is said”. It receives your IP address, never the video or its words.</li><li><b>Google Translate</b> receives the text only if you choose to open it there.</li></ul>
+<ul class="know"><li><b>My TikTok</b> (the page that opens your TikTok data file) sends nothing at all. The file is read in your browser; the page is not allowed to contact any other address and has no ads and no visitor counting. It reads your lists of followers, following, likes, favourites and posts, and the times of videos you watched. Messages, comments, searches, phone number, e-mail, birthday, login history and orders are stepped over. Nothing is stored in the browser; a list you save for next time is a file on your own device.</li><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page, and <b>Cloudflare</b> delivers it and protects it from attacks. Both receive your IP address and ordinary browser details, as any web host does.</li><li><b>GoatCounter (goatcounter.com)</b> counts visits for us: the page address, the page you came from, your country, browser and screen size. It also counts taps on the banner of our own app, and which steps are used here: paste, download, save, share or an error. Only the name of the step is counted, never your link or the video. It sets no cookies and does not receive the links you enter.</li><li><b>Hugging Face</b> delivers the speech reader the first time you use “What is said”. It receives your IP address, never the video or its words.</li><li><b>Google Translate</b> receives the text only if you choose to open it there.</li></ul>
 <p>The Google Play links on this page carry a tag that says the visit came from here. These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
 {ADS_TEXT}<h2>What stays on your device</h2>
 <p>If you have allowed your browser to let this page read the clipboard, the page looks there for a TikTok link when you open it or come back to it, and puts that link in the box. Anything else in the clipboard is ignored. Nothing is sent until you tap Download.</p>
@@ -552,6 +554,7 @@ CREDITS = f'''
 
 # The page that reads a visitor's own TikTok data file. Its policy lets nothing out: no other host, no ads, no counting.
 CSP_MINE = CSP.replace(" https://gc.zgo.at 'wasm-unsafe-eval'", '').replace("img-src 'self' https: data:", "img-src 'self' blob: data:").replace('media-src https: blob:; ', '').replace("connect-src 'self' https:", "connect-src 'self'").replace('frame-src https://www.tiktok.com; ', '')
+CSP_MINE = CSP_MINE.replace("form-action 'self'", "form-action 'none'") + "; require-trusted-types-for 'script'; trusted-types 'none'"
 assert 'https:' not in CSP_MINE and 'unsafe-eval' not in CSP_MINE
 mine_home = lambda c: folder(c) + 'my-tiktok/'
 MINE_CSS = re.sub(r'\s*\n\s*', '', (ROOT / 'mytiktok.css').read_text(encoding='utf-8'))
@@ -564,22 +567,33 @@ def my_tiktok(c):
     top = head(c, w['title'], w['desc'], url, root, alts).replace(f'content="{CSP}"', f'content="{CSP_MINE}"').replace(f' data-root="{root}"', f' data-root="{root}" data-home="{home}"', 1).replace('</style>', MINE_CSS + '</style>')
     assert CSP_MINE in top
     langs = ''.join(f'<a href="{root}{mine_home(k)}" hreflang="{k}" lang="{k}"{" aria-current=page" if k == c else ""}>{L[k]["name"]}</a>' for k in mytiktok_words.W)
+    faq = [(w[f'q{n}'], w[f'a{n}']) for n in (1, 2, 3)]
+    schema = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': w['h1'] + ' | VidGrab', 'url': url, 'inLanguage': c, 'description': w['desc'], 'applicationCategory': 'UtilitiesApplication', 'operatingSystem': 'Any', 'browserRequirements': 'JavaScript', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': {'@type': 'Organization', 'name': 'Khalid Mustafa Tech', 'url': BASE + 'apps/', 'sameAs': list(SOCIAL.values())}},
+              {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]},
+              {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'VidGrab', 'item': BASE + folder(c)}, {'@type': 'ListItem', 'position': 2, 'name': w['h1'], 'item': url}]}]
+    t = L[c]
+    tools = ''.join(f'<li><a href="{home}{k}">{e(n)}</a></li>' for k, n in zip(TOOLS, (t['ui'][2], 'MP3', t['ui'][5], STORY[c][0], t['ring'], t['s']['tab'])))
     step = lambda n, demo: f'<li><div class="mpic" aria-hidden="true">{demo}</div><p>{e(w[n])}</p></li>'
     row = lambda x, on=False: f'<i class="{"on" if on else ""}">{x}</i>'
     return top + f'''
+<script type="application/ld+json">{js(schema)}</script>
 </head><body>
 {bar(c, home, root)}
-<main class="wrap mine"><h1>{e(w['h1'])}</h1><p class="sub">{e(w['sub'])}</p>
-<section id="drop"><input id="file" type="file" accept=".json,.zip,application/json,application/zip" hidden><button id="pick" class="save main1" type="button">{e(w['open'])}</button><p class="user">{e(w['drop'])}</p><button id="demo" class="again" type="button">{e(w['demo'])}</button><p class="safe">{icon('check')}{e(w['private'])}</p></section>
+<main class="wrap mine"><nav class="crumb"><a href="{home}">VidGrab</a> &rsaquo; {e(w['h1'])}</nav><h1>{e(w['ask'])}</h1><p class="sub">{e(w['sub'])}</p>
+<section id="drop"><input id="file" type="file" accept=".json,.zip,.txt,application/json,application/zip" hidden><input id="older" type="file" accept=".json,.zip,application/json,application/zip" hidden><button id="pick" class="save main1" type="button">{e(w['open'])}</button><p class="user">{e(w['drop'])}</p><button id="demo" class="again" type="button">{e(w['demo'])}</button><p class="safe">{icon('check')}{e(w['private'])}</p></section>
 <p id="said" class="note" role="status"></p>
 <section id="out"></section>
 <p><button id="wipe" class="again" type="button" hidden>{e(w['delete'])}</button></p>
 <h2>{e(w['guide'])}</h2>
 <ol class="msteps">{step('g1', row('☰') + row('Settings and privacy', True) + row('Account'))}{step('g2', row('Download your data') + row('All data', True) + row('JSON', True))}{step('g3', row('1') + row('2') + row('3', True))}{step('g4', row('user_data_tiktok.zip', True))}</ol>
 <p><button id="remind" class="again" type="button">{e(w['remind'])}</button></p>
-<nav class="langs" aria-label="Language">{langs}</nav></main>
+<h2>{e(w['reads'])}</h2><ul class="know"><li>{e(w['r1'])}</li><li>{e(w['r2'])}</li><li>{e(w['r3'])}</li></ul>
+<div class="faq"><h2>{e(t['faq_h'])}</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}</div>
+<h2>{e(w['tools'])}</h2><ul class="reads">{tools}</ul>
+<section class="app"><img src="{root}logo.webp" alt="" width="84" height="84" loading="lazy"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}my_tiktok" target="_blank" rel="noopener">{e(t['app_b'])}</a></div></section>
+<nav class="langs" id="langs" aria-label="Language">{langs}</nav></main>
 <footer><div class="wrap"><a href="{home}">VidGrab</a> &middot; <a href="{root}privacy.html" hreflang="en">{e(L[c]['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a></div></footer>
-<script type="application/json" id="words">{js({k: v for k, v in w.items() if k not in ('title', 'desc', 'sub', 'g1', 'g2', 'g3', 'g4')})}</script><script src="{root}mydata.js?v={V}"></script><script src="{root}mytiktok.js?v={V}"></script>
+<script type="application/json" id="words">{js({k: v for k, v in w.items() if k not in {'title', 'desc', 'sub', 'guide', 'g1', 'g2', 'g3', 'g4', 'ask', 'reads', 'r1', 'r2', 'r3', 'q1', 'a1', 'q2', 'a2', 'q3', 'a3', 'tools', 'find'}})}</script><script src="{root}mydata.js?v={V}"></script><script src="{root}mytiktok.js?v={V}"></script>
 </body></html>
 '''
 

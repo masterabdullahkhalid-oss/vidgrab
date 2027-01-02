@@ -1,6 +1,6 @@
 'use strict';
-// Reads the data file that TikTok gives every user (ZIP or JSON), inside this browser. Only the seven lists named in
-// PARTS are taken out of it. Messages, phone, e-mail, searches and logins are never copied, shown or stored.
+// Reads the data file that TikTok gives every user (ZIP or JSON), inside this browser. Only the six lists named in
+// PARTS are taken out of it. Messages, comments, phone, e-mail, searches and logins are never read.
 const MyData = (() => {
   const MAX_FILE = 600e6, MAX_JSON = 300e6; // bytes; a larger file would stop a phone, or is a trap
   const bad = kind => new Error(kind);
@@ -28,39 +28,41 @@ const MyData = (() => {
     const head = new DataView(await file.slice(best.start, best.start + 30).arrayBuffer());
     if (head.byteLength < 30 || head.getUint32(0, true) !== 0x04034b50) throw bad('kind');
     const data = best.start + 30 + head.getUint16(26, true) + head.getUint16(28, true), part = file.slice(data, data + best.packed);
+    if (best.way && !window.DecompressionStream) throw bad('unzip');
     return best.way ? part.stream().pipeThrough(new DecompressionStream('deflate-raw')) : part.stream();
   }
 
   // The size written in a ZIP can be a lie, so the bytes are counted while they come out.
-  async function text(stream) {
-    const reader = stream.getReader(), dec = new TextDecoder(), out = [];
-    let got = 0;
+  async function bytes(stream) {
+    const reader = stream.getReader(), parts = [];
+    let got = 0, at = 0;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
       got += value.length;
       if (got > MAX_JSON) { reader.cancel().catch(() => {}); throw bad('big'); }
-      out.push(dec.decode(value, { stream: true }));
+      parts.push(value);
     }
-    return out.join('') + dec.decode();
+    const all = new Uint8Array(got);
+    for (const p of parts) { all.set(p, at); at += p.length; }
+    return all;
   }
 
   // ---------- what we look for ----------
   // TikTok has changed the names around these lists more than once, so only the innermost names count.
   const plain = k => k.toLowerCase().replace(/[^a-z]/g, '');
   function part(key, path) {
-    if (key === 'fanslist') return 'followers';
+    if (key === 'fanslist' || key === 'followers') return 'followers';
     if (key === 'following') return 'following';
     if (key === 'itemfavoritelist') return 'likes';
     if (key === 'favoritevideolist') return 'favs';
-    if (key === 'commentslist') return 'comments';
     if (key === 'videolist') {
       if (path.some(p => /browsinghistory|watchhistory/.test(p))) return 'history';
       if (path.some(p => /^(video|videos|post|posts)$/.test(p))) return 'posts';
     }
     return null;
   }
-  const CLOSED = /message|chat|login|search|phone|email|address|payment|purchase|device/; // never looked into
+  const CLOSED = /message|chat|comment|login|search|phone|email|birth|address|payment|purchase|shop|order|device|block/; // never looked into
   const field = (row, ...names) => { for (const k in row) if (names.includes(plain(k))) return row[k]; };
   function time(s) {
     const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d):(\d\d)/.exec(typeof s === 'string' ? s : '');
@@ -68,42 +70,74 @@ const MyData = (() => {
   }
   const word = s => typeof s === 'string' ? s.slice(0, 300) : '';
   const TAKE = {
-    followers: r => ({ n: word(field(r, 'username')), d: time(field(r, 'date')) }),
+    followers: r => typeof r === 'string' ? { n: word(r), d: 0 } : ({ n: word(field(r, 'username')), d: time(field(r, 'date')) }),
     likes: r => ({ l: word(field(r, 'link', 'videolink')), d: time(field(r, 'date')) }),
     posts: r => ({ l: typeof field(r, 'link') === 'string' ? field(r, 'link').slice(0, 2000) : '', d: time(field(r, 'date')) }),
     history: r => time(field(r, 'date')),
   };
-  TAKE.following = TAKE.followers; TAKE.favs = TAKE.likes; TAKE.comments = TAKE.history;
-  const PARTS = ['followers', 'following', 'likes', 'favs', 'posts', 'history', 'comments'];
+  TAKE.following = TAKE.followers; TAKE.favs = TAKE.likes;
+  const PARTS = ['followers', 'following', 'likes', 'favs', 'posts', 'history'];
 
-  function pick(all) {
-    const out = { me: '' };
-    (function walk(o, path) {
-      if (!o || typeof o !== 'object' || Array.isArray(o) || path.length > 8) return;
-      for (const k of Object.keys(o)) {
-        const key = plain(k), v = o[k], name = part(key, path);
-        if (CLOSED.test(key)) continue;
-        if (name && (Array.isArray(v) || v === null)) {
-          const rows = (v || []).filter(r => r && typeof r === 'object').map(TAKE[name]).filter(r => typeof r === 'number' ? r : r.n || r.l);
-          out[name] = (out[name] || []).concat(rows);
-        } else if (key === 'username' && !out.me && path.some(p => p.startsWith('profile'))) {
-          if (/^[\w.]{1,40}$/.test(v)) out.me = v;
-        } else walk(v, path.concat(key));
+  // The file is walked as bytes. Only the names of its sections, the lists in PARTS and the @name become text;
+  // messages, comments, logins, phone and e-mail are stepped over and never turned into words.
+  function scan(b) {
+    const out = { me: '' }, dec = new TextDecoder();
+    let i = b[0] === 0xef && b[1] === 0xbb ? 3 : 0;
+    const words = (from, to) => dec.decode(b.subarray(from, to));
+    const space = () => { while (b[i] === 32 || b[i] === 10 || b[i] === 13 || b[i] === 9) i++; };
+    function string() {
+      for (i++; ; i++) { if (b[i] === 92) i++; else if (b[i] === 34) { i++; return; } else if (i >= b.length) throw bad('kind'); }
+    }
+    function step() { // over one value
+      if (b[i] === 34) return string();
+      if (b[i] !== 123 && b[i] !== 91) { while (i < b.length && b[i] !== 44 && b[i] !== 125 && b[i] !== 93) i++; return; }
+      for (let deep = 0; ;) {
+        const c = b[i];
+        if (c === 34) { string(); continue; }
+        if (i++ >= b.length) throw bad('kind');
+        if (c === 123 || c === 91) deep++; else if ((c === 125 || c === 93) && !--deep) return;
       }
-    })(all, []);
+    }
+    function walk(path) {
+      for (i++; ;) {
+        space();
+        if (b[i] === 125) { i++; return; }
+        if (b[i] === 44) { i++; continue; }
+        if (b[i] !== 34) throw bad('kind');
+        const k = i; string();
+        const key = i - k < 100 ? plain(words(k + 1, i - 1)) : '';
+        space(); if (b[i++] !== 58) throw bad('kind');
+        space();
+        const open = !CLOSED.test(key), name = open && part(key, path), from = i;
+        if (name && b[i] === 91) {
+          step();
+          let rows; try { rows = JSON.parse(words(from, i)); } catch { throw bad('kind'); }
+          rows = rows.filter(r => r && (typeof r === 'object' || typeof r === 'string')).map(TAKE[name]).filter(r => typeof r === 'number' ? r : r.n || r.l);
+          out[name] = (out[name] || []).concat(rows);
+        } else if (name && b[i] === 110) { out[name] ||= []; step(); } // null, as TikTok writes an empty list
+        else if (open && b[i] === 123 && path.length < 8) walk(path.concat(key));
+        else {
+          step();
+          if (key === 'username' && !out.me && b[from] === 34 && path.some(p => p.startsWith('profile'))) { const v = words(from + 1, i - 1); if (/^[\w.]{1,40}$/.test(v)) out.me = v; }
+        }
+      }
+    }
+    space();
+    if (b[i] === 91) step(); else if (b[i] === 123) walk([]); else throw bad('kind');
     return out;
   }
+  const pick = all => scan(new TextEncoder().encode(JSON.stringify(all)));
 
   async function read(file) {
     if (file.size > MAX_FILE) throw bad('big');
     const first = new Uint8Array(await file.slice(0, 4).arrayBuffer());
-    let raw;
+    let out;
     try {
-      raw = await text(first[0] === 0x50 && first[1] === 0x4b ? await unzip(file) : file.stream());
-    } catch (e) { throw ['big', 'txt', 'kind'].includes(e.message) ? e : bad('kind'); }
-    let all;
-    try { all = JSON.parse(raw.replace(/^\ufeff/, '')); } catch { throw bad(/\.txt$/i.test(file.name) ? 'txt' : 'kind'); }
-    const out = pick(all);
+      out = scan(await bytes(first[0] === 0x50 && first[1] === 0x4b ? await unzip(file) : file.stream()));
+    } catch (e) {
+      if (e instanceof RangeError) throw bad('big'); // no memory left
+      throw e.message === 'kind' && /\.txt$/i.test(file.name) ? bad('txt') : ['big', 'txt', 'unzip'].includes(e.message) ? e : bad('kind');
+    }
     if (!PARTS.some(p => out[p])) throw bad('none');
     return out;
   }
@@ -128,14 +162,14 @@ const MyData = (() => {
   const yearOf = t => new Date(t).getFullYear();
   function years(d) {
     const all = new Set();
-    for (const p of ['history', 'likes', 'favs', 'posts', 'comments']) for (const r of d[p] || []) { const t = r.d ?? r; if (t) all.add(yearOf(t)); }
+    for (const p of ['history', 'likes', 'favs', 'posts']) for (const r of d[p] || []) { const t = r.d ?? r; if (t) all.add(yearOf(t)); }
     return [...all].sort((a, b) => b - a);
   }
   function year(d, y) {
     const times = p => (d[p] || []).map(r => r.d ?? r).filter(t => t && yearOf(t) === y), seen = times('history'), months = Array(12).fill(0);
     for (const t of seen.length ? seen : times('likes')) months[new Date(t).getMonth()]++;
     const count = p => d[p] ? times(p).length : null;
-    return { history: count('history'), likes: count('likes'), favs: count('favs'), comments: count('comments'), posts: count('posts'),
+    return { history: count('history'), likes: count('likes'), favs: count('favs'), posts: count('posts'),
       hours: d.history ? watched(seen) : null, months, top: Math.max(...months) ? months.indexOf(Math.max(...months)) : -1 };
   }
   // An address we are willing to open: TikTok's own, over https.

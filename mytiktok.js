@@ -2,17 +2,12 @@
 // The page /my-tiktok/. mydata.js reads the file, this shows it. Every name and link from the file goes in as text.
 (() => {
   const T = JSON.parse(document.getElementById('words').textContent), $ = id => document.getElementById(id), root = document.documentElement;
-  const LANG = root.lang.replace('ur-Latn', 'en-GB'), KEEP = 'vgMine', HOME = root.dataset.home;
+  const LANG = root.lang.replace('ur-Latn', 'en-GB'), HOME = root.dataset.home;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const num = n => new Intl.NumberFormat(LANG, { maximumFractionDigits: 0 }).format(n), day = t => t ? new Date(t).toLocaleDateString(LANG, { dateStyle: 'medium' }) : '';
   const button = (cls, text, go) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', go); return b; };
-  let data = null, demo = false;
+  let data = null, before = null, demo = false; // before: an older file to compare with
 
-  $('theme').addEventListener('click', () => {
-    const d = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    root.dataset.theme = d;
-    try { localStorage.vgTheme = d; } catch { /* storage is off */ }
-  });
   function say(text, bad) { const s = $('said'); s.textContent = text; s.className = 'note' + (bad ? ' bad' : ''); }
   function save(blob, name) {
     const a = el('a');
@@ -26,28 +21,29 @@
   const input = $('file'), drop = $('drop');
   $('pick').addEventListener('click', () => input.click());
   input.addEventListener('change', () => { if (input.files[0]) open(input.files[0]); input.value = ''; });
+  $('older').addEventListener('change', e => { if (e.target.files[0]) open(e.target.files[0], true); e.target.value = ''; });
   for (const t of ['dragenter', 'dragover']) addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); });
   for (const t of ['dragleave', 'drop']) addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || !e.relatedTarget) drop.classList.remove('over'); });
   addEventListener('drop', e => { if (e.dataTransfer.files[0]) open(e.dataTransfer.files[0]); });
   let turn = 0;
-  async function open(file) {
+  async function open(file, older) {
     const mine = ++turn;
     say(T.reading); $('pick').disabled = true;
     try {
       const d = await MyData.read(file);
       if (mine !== turn) return;
-      data = d; demo = false; say(''); draw();
-    } catch (e) { if (mine === turn) { data = null; $('out').replaceChildren(); say(T[e.message] || T.kind, true); } }
+      if (older) {
+        if (!d.followers) throw new Error('none');
+        before = d; say(''); draw(); $('out').querySelector('.mpick button').focus({ preventScroll: true });
+      } else { data = d; before = null; demo = false; say(''); draw(); }
+    } catch (e) { if (mine === turn) { if (!older) { data = before = null; $('out').replaceChildren(); $('wipe').hidden = true; } say(T[e.message] || T.kind, true); } }
     if (mine === turn) $('pick').disabled = false;
   }
-  $('demo').addEventListener('click', () => { turn++; $('pick').disabled = false; data = MyData.pick(madeUp()); demo = true; say(T.sample); draw(); });
+  $('demo').addEventListener('click', () => { turn++; $('pick').disabled = false; data = MyData.pick(madeUp()); before = null; demo = true; say(T.sample); draw(); });
   $('wipe').addEventListener('click', () => {
-    turn++; data = null; demo = false; $('pick').disabled = false;
-    try { localStorage.removeItem(KEEP); } catch { /* storage is off */ }
+    turn++; data = before = null; demo = false; $('pick').disabled = false;
     $('out').replaceChildren(); $('wipe').hidden = true; say(T.deleted); $('pick').focus();
   });
-  const kept = () => { try { const k = JSON.parse(localStorage.getItem(KEEP)); return k && Array.isArray(k.f) && k.t ? k : null; } catch { return null; } };
-  $('wipe').hidden = !kept();
 
   // ---------- a reminder for the calendar ----------
   $('remind').addEventListener('click', () => {
@@ -110,28 +106,28 @@
 
   function people(body) {
     if (!data.followers || !data.following) { body.append(el('p', 'note bad', `${T.missing} ${['followers', 'following'].filter(p => !data[p]).map(p => T[p]).join(', ')}`)); if (!data.followers && !data.following) return; }
-    const all = {}, names = [], old = demo ? null : kept(), box = el('div'), find = el('input');
-    if (data.followers && data.following) { Object.assign(all, MyData.people(data)); names.push(['notback', T.notback], ['idont', T.idont], ['mutual', T.mutual]); }
-    else for (const p of ['followers', 'following']) if (data[p]) { all[p] = data[p]; names.push([p, T[p]]); }
-    if (old && data.followers) {
-      const now = new Set(data.followers.map(r => r.n)), then = new Set(old.f);
-      all.lost = old.f.filter(n => !now.has(n)).map(n => ({ n, d: 0 }));
-      all.gained = data.followers.filter(r => !then.has(r.n));
+    const all = {}, names = [], box = el('div'), find = el('input');
+    if (before && data.followers) {
+      const key = r => r.n.toLowerCase(), now = new Set(data.followers.map(key)), then = new Set(before.followers.map(key));
+      all.lost = before.followers.filter(r => !now.has(key(r)));
+      all.gained = data.followers.filter(r => !then.has(key(r)));
       names.push(['lost', T.lost], ['gained', T.gained]);
     }
+    if (data.followers && data.following) { Object.assign(all, MyData.people(data)); names.push(['notback', T.notback], ['idont', T.idont], ['mutual', T.mutual]); }
+    else for (const p of ['followers', 'following']) if (data[p]) { all[p] = data[p]; names.push([p, T[p]]); }
     let now = names[0][0];
     const list = () => { const q = find.value.trim().toLowerCase().replace(/^@/, ''); return all[now].filter(r => r.n.toLowerCase().includes(q)); };
     const show = () => rows(box, list(), person);
     find.type = 'search'; find.autocomplete = 'off'; find.addEventListener('input', show);
     const pick = choose(names, names.map(([k]) => all[k].length), k => { now = k; show(); }), tools = el('div', 'saves');
     tools.append(button('save', T.csv, () => saveCsv([['name', 'date'], ...list().map(r => [r.n, r.d ? new Date(r.d).toISOString().slice(0, 10) : ''])], 'tiktok-' + now)));
-    const note = el('p', 'user', old ? `${T.remembered} ${day(old.t)}. ${T.renamed}` : '');
-    if (!demo && data.followers) tools.append(button('save', T.remember, e => {
-      const t = Date.now();
-      try { localStorage.setItem(KEEP, JSON.stringify({ t, f: data.followers.map(r => r.n) })); } catch { say(T.big, true); return; }
-      e.currentTarget.disabled = true; note.textContent = `${T.remembered} ${day(t)}.`;
-    }));
-    body.append(pick, field(T.search, find), tools, note, box);
+    body.append(pick, field(T.search, find), tools, box, el('p', 'user', T.away));
+    // The list for next time is a file in the visitor's hands. In the browser's storage, every script of this site could read the names.
+    if (!demo && data.followers) {
+      const next = el('div', 'saves');
+      next.append(button('save', T.compare, () => $('older').click()), button('save', T.snap, () => save(new Blob([JSON.stringify({ about: 'VidGrab, My TikTok', date: new Date().toISOString().slice(0, 10), followers: data.followers.map(r => r.n) })], { type: 'application/json' }), 'my-tiktok-followers.json')));
+      body.append(next, el('p', 'user', T.oldlist));
+    }
     pick.firstChild.click();
   }
 
@@ -207,7 +203,7 @@
     g.fillStyle = '#211f30'; g.beginPath(); g.roundRect(50, 250, 980, 1480, 60); g.fill();
     put(T.h1, W / 2, 130, 64, '#fff', 800, 560);
     put(String(title), W / 2, 226, 92, '#ffd43f');
-    const items = [['history', y.history], ['likes', y.likes], ['favs', y.favs], ['comments', y.comments], ['posts', y.posts]].filter(x => x[1] !== null).map(([k, v]) => [T[k], num(v)]);
+    const items = [['history', y.history], ['likes', y.likes], ['favs', y.favs], ['posts', y.posts]].filter(x => x[1] !== null).map(([k, v]) => [T[k], num(v)]);
     if (y.hours !== null) items.splice(1, 0, [`${T.hours} (${T.est})`, '≈ ' + num(y.hours)]);
     items.forEach(([text, value], i) => {
       const x = W / 2 + (i % 2 ? 1 : -1) * (rtl ? -240 : 240), top = 420 + Math.floor(i / 2) * 250;
@@ -235,6 +231,6 @@
     const name = i => ['sunny', 'blue', 'quiet', 'happy', 'little'][i % 5] + '.' + ['panda', 'river', 'lemon', 'kite', 'maple', 'comet'][i % 6] + i, clip = () => 'https://www.tiktokv.com/share/video/7' + two(r(100)) + String(1e15 + r(1e9)) + '/';
     return { Activity: { 'Follower List': { FansList: many(140, i => ({ Date: date(), UserName: name(i) })) }, 'Following List': { Following: many(120, i => ({ Date: date(), UserName: name(i + 60) })) },
       'Like List': { ItemFavoriteList: many(640, () => ({ date: date(), link: clip() })) }, 'Favorite Videos': { FavoriteVideoList: many(85, () => ({ Date: date(), Link: clip() })) },
-      'Video Browsing History': { VideoList: many(5200, () => ({ Date: date(), Link: clip() })) } }, Comment: { Comments: { CommentsList: many(212, () => ({ date: date(), comment: '' })) } } };
+      'Video Browsing History': { VideoList: many(5200, () => ({ Date: date(), Link: clip() })) } } };
   }
 })();
