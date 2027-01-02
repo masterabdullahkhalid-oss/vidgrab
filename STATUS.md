@@ -1,4 +1,4 @@
-# Status against the master prompt (branch stage-1, V=55, not live; live is V=54)
+# Status against the master prompt (stage 1 LIVE since 2 Jan 2027, V=55, tag v55, 9c221aca; rollback: tag v54)
 
 Tests, 2 Jan 2027, real Chrome on Windows: `python -m pytest -q tests` = 41 passed (`test_pages` 26, `test_parts` 8, `test_speech` 7).
 
@@ -10,9 +10,10 @@ Tests, 2 Jan 2027, real Chrome on Windows: `python -m pytest -q tests` = 41 pass
 | Access check (skill `accessibility`) | done for the two panels | axe with both panels open, light, dark, Urdu; visible focus on 18 Tab stops, 320 px wide: by hand. Not checked: high contrast mode, 200% zoom, screen reader |
 | `wneedchrome` in 28 languages | done | `caption_words.py`; source developer.chrome.com/docs/ai/translator-api; no native speaker has read them |
 | Sitemap dates | done | `page_dates.json` (fingerprint per page, build.py); test compares it with `sitemap.xml` |
-| `/apps/` | done | LCP 2.3 and 2.4 s with slow processor (4x) and 4.8 Mbit/s, local, two runs; no label mismatch left in the code; en and id descriptions shortened |
+| `/apps/` | done | LCP 2.3 and 2.4 s with slow processor (4x) and 4.8 Mbit/s, local, two runs; one label mismatch (Pause button) found on the live page by axe, mended in V=56, on the branch only; en and id descriptions shortened |
 | `ru` title | done | 66 to 56 characters. Ten other titles have 63 to 65 and were left, to keep their place in search |
-| Test system | partly | written: `.github/workflows/tests.yml` (tests, build check, Lighthouse). NEVER RUN: needs a push |
+| Test system | done | GitHub Actions run 53276480730 all green: 41 tests, build check, Lighthouse against V=54 on the same machine: home 100/100/96/100, `/apps/` 98/100/100/92, the same before and after |
+| Live look | done | home, `/ur/`, `/apps/`, `/credits.html` without errors; a real TikTok video found and saved; a part of it copied in 0.05 s (key frames every 1 to 2 s, so parts are only a little shorter) |
 | `/credits.html` | done | test: everything in `vendor/` must be named there |
 
 How a part is cut: on the last key frame before the wanted length, so a part is never longer than chosen but may be
@@ -21,5 +22,5 @@ Mediabunny's own default is not used: it hides the seconds since the last key fr
 ignores the edit list would show them with the sound out of step. A `bitrate` in the options forces encoding.
 
 Not tested: real Urdu, Hindi or Arabic speech; language guess from a caption; translated captions; a real phone,
-iPhone, real WhatsApp, live TikTok files (how often they have key frames); HDR, slow 3G, screen reader by ear;
-Lighthouse (no Node here, PageSpeed quota was used up).
+iPhone, real WhatsApp, more than one real TikTok file; HDR, slow 3G, screen reader by ear;
+PageSpeed on the live address (quota was used up).

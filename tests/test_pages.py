@@ -39,7 +39,7 @@ def test_page_is_open_to_all(visit, site, path, look):
     page.wait_for_timeout(300)
     assert page.evaluate('document.documentElement.scrollWidth') <= 360
     page.evaluate(AXE)
-    found = page.evaluate("axe.run({runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}).then(r=>r.violations.map(v=>v.id+': '+v.nodes.slice(0,3).map(n=>n.target).join(' | ')))")
+    found = page.evaluate("axe.run({runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'],rules:{'label-content-name-mismatch':{enabled:true}}}).then(r=>r.violations.map(v=>v.id+': '+v.nodes.slice(0,3).map(n=>n.target).join(' | ')))")
     assert not found, found
     assert page.hosts - {site.split('/')[2]} <= HOSTS | (CATALOG if path == 'apps/' else set())
     assert not page.problems, page.problems

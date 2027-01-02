@@ -46,7 +46,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Facebook': 'https://www.facebook.com/profile.php?id=61598402515198', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/', 'Threads': 'https://www.threads.com/@khalidmustafatech', 'GitHub': 'https://github.com/masterabdullahkhalid-oss'}
 EVERYWHERE = {**SOCIAL, 'TikTok': 'https://www.tiktok.com/@khalidmustafatech'}  # TikTok only on the apps page, never on the tool pages
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 55
+V = 56
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -390,7 +390,7 @@ def apps_page(c):
 <link rel="stylesheet" href="{root}apps/apps.css?v={V}"><script type="application/ld+json">{js(schema)}</script></head><body>
 <header><div class="wrap"><a class="brand" href="#top"><img src="{pic}km.webp" width="40" height="40" alt=""><bdi>Khalid Mustafa Tech</bdi></a><nav class="tn"><a href="#g0">{x['apps']}</a><a href="#g2">{x['games']}</a><a href="#me">{x['about']}</a></nav></div></header>
 <div class="stagebg" id="top"><div class="wrap ah"><div class="ahtxt"><div><h1>Khalid Mustafa&nbsp;Tech</h1><p class="tag">{x['tag']}</p><p>{x['intro']}</p></div><a class="now" href="{play(first)}" target="_blank" rel="noopener"><img src="{pic}{first['i']}" alt=""><span><b>{e(first['n'])}</b><i>{e(words(first)[0])}</i></span><em>{STORE}{x['install']}</em></a><div class="spinrow"><button class="spinb" type="button">{svg('M20 11a8 8 0 0 0-14.500-3.500L3 10M3 4v6h6M4 13a8 8 0 0 0 14.500 3.500L21 14M21 20v-6h-6')}{x['surprise']}</button></div></div>
-<div class="orb"><div class="beam"></div><div class="ring a"></div><div class="ring b"></div><div class="wave"></div><span class="av mid"><img src="{pic}khalid.webp" alt="Khalid Mustafa"></span><img class="held" src="{pic}{first['i']}" alt=""><button class="pz" type="button">II</button></div></div></div>
+<div class="orb"><div class="beam"></div><div class="ring a"></div><div class="ring b"></div><div class="wave"></div><span class="av mid"><img src="{pic}khalid.webp" alt="Khalid Mustafa"></span><img class="held" src="{pic}{first['i']}" alt=""><button class="pz" type="button"><span aria-hidden="true">II</span></button></div></div></div>
 <main class="wrap"><div class="count"><div><b data-n="live">{len(live)}</b><span>{x['live']}</span></div><div><b data-n="games">{sum(a['g'] == 2 for a in live)}</b><span>{x['ofgames']}</span></div><div><b data-n="web">9</b><span>{x['web']}</span></div></div>
 {secs}<section id="soon"><div class="sh"><h2>{x['soonh']}</h2><p>{x['soonp']}</p></div><div class="bg">{soon}</div><div class="sg"></div></section>
 <ul class="prom">{prom}</ul>
