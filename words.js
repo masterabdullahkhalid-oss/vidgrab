@@ -1,13 +1,21 @@
 // What is said in a video, as text and subtitles. Everything runs in this browser: the video and
-// the text are never sent anywhere. The speech reader (Whisper tiny, by OpenAI, run with
-// Transformers.js) is downloaded once and then kept by the browser.
-let speech;
-function speechReader(note) {
-  speech ||= (async () => {
-    const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1');
+// the text are never sent anywhere. The program (Transformers.js) comes from our own vendor folder; the
+// speech reader (Whisper, by OpenAI) comes from Hugging Face once and is then kept by the browser.
+const SPEECH_LIB = 'vendor/transformers-3.7.1/', LIB_MB = 23;
+// Real download sizes of the two readers, their word lists included.
+const READERS = { tiny: { id: 'Xenova/whisper-tiny', mb: 43 }, base: { id: 'Xenova/whisper-base', mb: 79 } };
+// Whisper knows some languages under another code than the web does.
+const WHISPER = { fil: 'tl', 'zh-Hant': 'zh', 'ur-Latn': 'ur' };
+const whisperCode = l => WHISPER[l] || l.split('-')[0];
+const speech = {};
+function speechReader(size, note) {
+  speech[size] ||= (async () => {
+    const lib = new URL(document.documentElement.dataset.root + SPEECH_LIB, location.href).href;
+    const { pipeline, env } = await import(lib + 'transformers.min.js');
     env.allowLocalModels = false;
+    env.backends.onnx.wasm.wasmPaths = lib;
     const parts = {};
-    return pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+    return pipeline('automatic-speech-recognition', READERS[size].id, {
       dtype: 'q8', device: 'wasm',
       progress_callback: p => {
         if (p.status !== 'progress' || !p.total) return;
@@ -17,8 +25,12 @@ function speechReader(note) {
       }
     });
   })();
-  speech.catch(() => { speech = null; });
-  return speech;
+  speech[size].catch(() => { delete speech[size]; });
+  return speech[size];
+}
+// Has this browser already kept the reader? Then nothing large is downloaded again.
+async function readerKept(size) {
+  try { return !!await caches.match(`https://huggingface.co/${READERS[size].id}/resolve/main/onnx/decoder_model_merged_quantized.onnx`); } catch { return false; }
 }
 
 // Whisper listens at 16 000 samples a second, in one channel.
@@ -111,7 +123,7 @@ async function subtitled(blob, chunks, long, onProgress, style) {
 }
 // The "video with words" controls: a look for the words, a language to put them in, and the button.
 // Everything still runs in this browser; the language change uses the on-device translator (Chrome/Edge).
-function captionStudio(blob, chunks, long, name) {
+function captionStudio(blob, chunks, long, name, from) {
   const wrap = el('div', 'capstudio');
   const styleSel = el('select');
   for (const [v, k] of [['classic', 'sclassic'], ['yellow', 'syellow'], ['box', 'sbox']]) { const o = el('option', '', T[k]); o.value = v; styleSel.append(o); }
@@ -132,7 +144,6 @@ function captionStudio(blob, chunks, long, name) {
       if (to) {
         if (!cache[to]) {
           b.textContent = T.wtrget;
-          const from = await sourceOf(chunks.map(c => c.text).join(' ').slice(0, 2000));
           const texts = await translateChunks(chunks.map(c => c.text.trim()), from, to, p => { b.textContent = `${T.wtrget} ${p}%`; });
           if (!texts) throw new Error('notrans');
           cache[to] = chunks.map((c, i) => ({ ...c, text: texts[i] }));
@@ -160,45 +171,84 @@ function captionStudio(blob, chunks, long, name) {
   return wrap;
 }
 
-async function words(card, name, urls, again, b) {
+// The language to offer first: that of the caption without its tags, else that of the page.
+async function spokenGuess(caption, offered) {
+  const plain = (caption || '').replace(/[#@][^\s#@]+|https?:\S+/g, ' ').trim();
+  const found = plain.length > 11 ? await sourceOf(plain) : null;
+  if (!found) return own();
+  if (offered.includes(found)) return found;
+  const short = found.split('-')[0], same = { zh: 'zh-Hant', tl: 'fil' }[short] || short;
+  return offered.includes(same) ? same : own();
+}
+
+async function words(card, name, urls, again, b, caption) {
   const main = card.querySelector('.main'), open = card.querySelector('.words');
   if (open) { open.remove(); b.setAttribute('aria-expanded', 'false'); return; }
-  if (b.disabled) return;
-  b.disabled = true;
-  const label = b.lastChild, box = el('div', 'panel words'), state = el('p', 'user');
+  const box = el('div', 'panel words'), pick = el('select'), model = el('select'), go = el('button', 'save main1', T.words), state = el('p', 'user'), out = el('div');
+  const field = (text, control) => { const l = el('label', 'slide'); l.append(el('span', '', text), control); l.style.gridTemplateColumns = 'auto minmax(0,1fr)'; return l; };
+  const names = new Intl.DisplayNames([document.documentElement.lang === 'ur-Latn' ? 'en' : document.documentElement.lang], { type: 'language' });
+  for (const c of SPOKEN) { const o = el('option', '', names.of(c)); o.value = c; pick.append(o); }
+  for (const size in READERS) { const o = el('option'); o.value = size; model.append(o); }
+  const sizes = async () => {
+    for (const o of model.options) {
+      const title = o.value === 'tiny' ? T.wfast : T.wbetter, kept = await readerKept(o.value);
+      o.textContent = kept ? title + ' ✓' : `${title} · ${READERS[o.value].mb + (Object.keys(speech).length ? 0 : LIB_MB)} MB`;
+    }
+  };
+  go.type = 'button';
   state.setAttribute('role', 'status');
-  box.append(state);
+  state.hidden = true;
+  const row = el('div', 'saves');
+  row.append(go);
+  box.append(field(T.wspoken, pick), field(T.wreader, model), row, state, out);
+  pick.value = own();
+  let touched = false;
+  pick.addEventListener('change', () => { touched = true; });
+  sizes();
+  spokenGuess(caption, SPOKEN).then(l => { if (!touched) pick.value = l; });
   main.querySelector('.extra').after(box);
   b.setAttribute('aria-expanded', 'true');
-  let result, sound, blob;
-  try {
-    const first = !speech;
-    state.textContent = first ? T.wload : T.wlisten;
-    let reader;
-    [reader, blob] = await Promise.all([
-      speechReader(p => { if (first) state.textContent = `${T.wload} ${p}%`; }),
-      getBlob(urls, p => { label.textContent = T.words + (p ? ` ${p}%` : '…'); }, again)
-    ]);
-    if (!blob) throw new Error('net');
-    label.textContent = T.words;
-    state.textContent = T.wlisten;
-    sound = await sixteenK(blob);
-    result = await reader(sound, { chunk_length_s: 30, stride_length_s: 5, return_timestamps: true });
-  } catch {
-    box.remove(); b.setAttribute('aria-expanded', 'false');
-    say(T.err_net, true);
-  } finally {
-    b.disabled = false;
-    label.textContent = T.words;
-  }
-  if (!result) return;
+
+  // Kept between runs, so another language or reader never downloads the video again.
+  let blob, sound;
+  go.addEventListener('click', async () => {
+    if (go.disabled) return;
+    touched = true;
+    go.disabled = pick.disabled = model.disabled = true;
+    const lang = pick.value, size = model.value;
+    out.replaceChildren();
+    state.hidden = false;
+    let result;
+    try {
+      const loading = T.wload.replace('40', READERS[size].mb), fresh = !speech[size] && !await readerKept(size);
+      state.textContent = fresh ? loading : T.wlisten;
+      const got = await Promise.all([
+        speechReader(size, p => { if (fresh) state.textContent = `${loading} ${p}%`; }),
+        blob || getBlob(urls, p => { go.textContent = T.words + (p ? ` ${p}%` : '…'); }, again)
+      ]);
+      blob = got[1];
+      if (!blob) throw new Error('net');
+      state.textContent = T.wlisten;
+      sound ||= await sixteenK(blob);
+      result = await got[0](sound, { language: whisperCode(lang), task: 'transcribe', chunk_length_s: 30, stride_length_s: 5, return_timestamps: true });
+    } catch {
+      state.hidden = true;
+      say(T.err_net, true);
+    }
+    go.textContent = T.words;
+    go.disabled = pick.disabled = model.disabled = false;
+    sizes();
+    if (result) spoken(card, out, state, result, sound.length / 16000, lang, blob, name);
+  });
+}
+function spoken(card, out, state, result, long, lang, blob, name) {
   const chunks = (result.chunks || []).filter(c => c.text.trim() && !/^\s*[[(].*[\])]\s*$/.test(c.text));
   const text = chunks.map(c => c.text.trim()).join(' ').trim();
   if (!text) { state.textContent = T.wnone; return; }
-  state.remove();
+  state.hidden = true;
   const said = el('p', 'said', text);
-  said.dir = 'auto';
-  const row = el('div', 'saves'), long = sound.length / 16000;
+  said.dir = 'auto'; said.lang = lang;
+  const row = el('div', 'saves');
   const copy = el('button', 'save', T.copy), sub = el('button', 'save main1', T.wsrt), plain = el('button', 'save', T.wtxt);
   copy.type = sub.type = plain.type = 'button';
   copy.addEventListener('click', async () => {
@@ -207,14 +257,16 @@ async function words(card, name, urls, again, b) {
   sub.addEventListener('click', () => { keepText(srt(chunks, long), name + '.srt', sub, T.wsrt); remember(card); });
   plain.addEventListener('click', () => { keepText(text + '\n', name + '.txt', plain, T.wtxt); remember(card); });
   row.append(sub, plain, copy);
-  box.append(said, row);
-  if (window.VideoEncoder && window.VideoFrame) box.append(captionStudio(blob, chunks, long, name));
+  out.append(said, row);
+  if (window.VideoEncoder && window.VideoFrame) out.append(captionStudio(blob, chunks, long, name, lang));
 }
 
 // ---------- the caption and the spoken words in another language ----------
 // Chrome and Edge can translate on the device itself (the Translator API): nothing leaves the phone.
 // Where the browser cannot, the visitor may open the text in Google Translate themselves.
 const TONGUES = ['en', 'ur', 'hi', 'ar', 'bn', 'id', 'ms', 'pt', 'es', 'fr', 'de', 'tr', 'fil', 'th', 'vi', 'ru', 'ja', 'it', 'uk', 'pl', 'ko', 'zh-Hant', 'ro', 'hu', 'el', 'cs', 'nl'];
+// Spoken in videos though the site has no pages in them. Whisper knows them all.
+const SPOKEN = [...TONGUES, 'pa', 'fa', 'ps', 'sd', 'ta', 'te', 'mr', 'gu', 'ne', 'sw', 'sv', 'da', 'fi', 'no', 'bg', 'sr', 'hr', 'sk', 'he'];
 // Some browsers have these tools but never answer: wait only so long, then take the other way.
 const within = (job, ms) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
 const own = () => { const l = document.documentElement.lang; return l === 'ur-Latn' ? 'ur' : TONGUES.includes(l) ? l : 'en'; };

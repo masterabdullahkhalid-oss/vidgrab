@@ -16,6 +16,7 @@ from guides5 import GUIDES5, READS5
 from report_words import REPORT
 from more_words import MORE, GUIDES4
 from caption_words import CAPS
+from speech_words import SPEECH
 from notice_words import NOTICE
 from app_words import APPS, FIRST, OURS
 from hero_words import HERO
@@ -44,7 +45,7 @@ MAIL = 'masterabdullahkhalid@gmail.com'
 SOCIAL = {'YouTube': 'https://www.youtube.com/@KhalidMustafaTech', 'Instagram': 'https://www.instagram.com/khalidmustafatech/', 'Facebook': 'https://www.facebook.com/profile.php?id=61598402515198', 'Pinterest': 'https://www.pinterest.com/masterabdullahkhalid/', 'Threads': 'https://www.threads.com/@khalidmustafatech', 'GitHub': 'https://github.com/masterabdullahkhalid-oss'}
 EVERYWHERE = {**SOCIAL, 'TikTok': 'https://www.tiktok.com/@khalidmustafatech'}  # TikTok only on the apps page, never on the tool pages
 FOLLOW = ' &middot; '.join(f'<a href="{u}" rel="me noopener" target="_blank">{n}</a>' for n, u in SOCIAL.items())
-V = 54
+V = 55
 # Google ads. Off: only a small tag that lets Google check the site; no ad code, no cookies, nothing shown.
 # On (only with the owner's yes): two places far below the save buttons, invisible until Google has filled them. ads.js
 # loads nothing in the EEA, the UK and Switzerland until Google's consent message exists.
@@ -64,6 +65,7 @@ KEYS2 = 'copy copied cut from to listen savecut recent clear phone scan theme'.s
 KEYS3 = 'score sharescore savepic rate beat friend views likes comments shares levels vs nostory'.split()
 KEYS5 = 'rp rpv rpviews rpavg rprate rpbest rplow rpday rphour rplen rptags rpcopy wframe'.split()
 KEYS6 = 'wcapstyle sclassic syellow sbox wcaplang worig wneedchrome'.split()
+KEYS7 = 'wspoken wreader wfast wbetter'.split()
 KEYS4 = 'words wload wlisten wnone wsrt wtxt wfilm wtr wtrto wtrget wtrweb wstatus wlen wpart wzip wgif wgifsave wsticker'.split()
 # Shown on iPhone and iPad after a save: opens the share sheet, where Save Video puts the file in Photos.
 PHOTOS = {'en': 'Save to Photos', 'id': 'Simpan ke Foto', 'ms': 'Simpan ke Foto', 'pt': 'Salvar em Fotos', 'es': 'Guardar en Fotos', 'fr': 'Enregistrer dans Photos', 'de': 'In Fotos sichern', 'tr': 'Fotoğraflar’a kaydet',
@@ -169,7 +171,7 @@ THEME_JS = ("(function(d){try{var t=localStorage.vgTheme}catch(e){}if(!t&&matchM
             "document.addEventListener('click',function(e){if(!e.target.closest('#theme'))return;"
             "var k=d.dataset.theme=='dark';d.dataset.theme=k?'light':'dark';"
             "try{localStorage.vgTheme=d.dataset.theme}catch(e){}})})(document.documentElement)")
-CSP = "default-src 'none'; script-src 'self' https://gc.zgo.at https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'sha256-" + base64.b64encode(hashlib.sha256(THEME_JS.encode()).digest()).decode() + "'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src https: blob:; connect-src https:; manifest-src 'self'; worker-src 'self' blob:; frame-src https://www.tiktok.com; base-uri 'none'; form-action 'self'"
+CSP = "default-src 'none'; script-src 'self' https://gc.zgo.at 'wasm-unsafe-eval' 'sha256-" + base64.b64encode(hashlib.sha256(THEME_JS.encode()).digest()).decode() + "'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src https: blob:; connect-src https:; manifest-src 'self'; worker-src 'self' blob:; frame-src https://www.tiktok.com; base-uri 'none'; form-action 'self'"
 # Google's ad code comes from many addresses and writes scripts into the page, so a page with ads needs this wider rule.
 CSP_ADS = "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; style-src 'self' 'unsafe-inline' https:; font-src https: data:; img-src 'self' https: data: blob:; media-src https: blob:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self' blob:; frame-src https:; object-src 'none'; base-uri 'none'; form-action 'self' https:"
 CSS = re.sub(r'\s*([{};,>])\s*', r'\1', re.sub(r'/\*.*?\*/|\n', '', ((ROOT / 'style.css').read_text('utf-8') + (ROOT / 'motion.css').read_text('utf-8')))).replace(';}', '}')
@@ -331,7 +333,7 @@ def page(c, end=''):
 <footer><div class="wrap"><nav class="langs" id="langs" aria-label="Language">{langs}</nav>
 <a href="{root}privacy.html" hreflang="en">{e(t['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a> &middot; <a href="{SITE}about.html">Khalid Mustafa Tech</a> &middot; <a href="mailto:{MAIL}">{MAIL}</a><br>{FOLLOW}<p class="notice">{e(NOTICE[c][0])} {e(t['rights'])} {e(NOTICE[c][1])} <a href="{root}privacy.html#copyright" hreflang="en">{e(NOTICE[c][2])}</a></p></div></footer>
 <template id="gift"><li>{gift(c, root, True)}</li></template><template id="promo"><li class="app promo"><img src="{root}logo.webp" alt="" width="64" height="64"><div><h2>{e(t['app_h'])}</h2><p>{e(t['app_p'])}</p><a class="install" href="{e(APP_PLAY)}after_save" target="_blank" rel="noopener">{e(t['app_b'])}</a></div></li></template><template id="friend">{friend(c, t)}</template>
-<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5 + KEYS6, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c] + MORE[c][1:] + CAPS[c])) | {'err_fail': ui[KEYS.index('err_fail')] + ' ' + NOTICE[c][0]})}</script>
+<script type="application/json" id="i18n">{js(dict(zip(KEYS + KEYS2 + KEYS3 + KEYS4 + KEYS5 + KEYS6 + KEYS7, ui + t['u'] + [t['s']['tab']] + t['s']['w'] + [t['s']['lv']] + [VS[c], STORY[c][8]] + WORDS[c] + REPORT[c] + MORE[c][1:] + CAPS[c] + SPEECH[c])) | {'err_fail': ui[KEYS.index('err_fail')] + ' ' + NOTICE[c][0]})}</script>
 <script src="{root}app.js?v={V}"></script>{f'<script src="{root}ads.js?v={V}" defer></script>' if ADS and end != "viral-score/" else ""}
 <script data-goatcounter="https://kmtech.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
@@ -500,7 +502,7 @@ PRIVACY = f'''
 <p>Effective 31 December 2026. This page is about VidGrab Web. The Android app has <a href="{SITE}privacy/vidgrab.html">its own policy</a>.</p>
 <h2>What happens to your link</h2>
 <p>VidGrab Web runs in your browser. We have no server and no account system{"" if ADS else " and no ads on this page"}, and we do not receive or keep your links or files.</p>
-<ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page, and <b>Cloudflare</b> delivers it and protects it from attacks. Both receive your IP address and ordinary browser details, as any web host does.</li><li><b>GoatCounter (goatcounter.com)</b> counts visits for us: the page address, the page you came from, your country, browser and screen size. It also counts taps on the banner of our own app, and which steps are used here: paste, download, save, share or an error. Only the name of the step is counted, never your link or the video. It sets no cookies and does not receive the links you enter.</li><li><b>jsDelivr and Hugging Face</b> deliver the speech reader the first time you use “What is said”. They receive your IP address, never the video or its words.</li><li><b>Google Translate</b> receives the text only if you choose to open it there.</li></ul>
+<ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page, and <b>Cloudflare</b> delivers it and protects it from attacks. Both receive your IP address and ordinary browser details, as any web host does.</li><li><b>GoatCounter (goatcounter.com)</b> counts visits for us: the page address, the page you came from, your country, browser and screen size. It also counts taps on the banner of our own app, and which steps are used here: paste, download, save, share or an error. Only the name of the step is counted, never your link or the video. It sets no cookies and does not receive the links you enter.</li><li><b>Hugging Face</b> delivers the speech reader the first time you use “What is said”. It receives your IP address, never the video or its words.</li><li><b>Google Translate</b> receives the text only if you choose to open it there.</li></ul>
 <p>The Google Play links on this page carry a tag that says the visit came from here. These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
 {ADS_TEXT}<h2>What stays on your device</h2>
 <p>If you have allowed your browser to let this page read the clipboard, the page looks there for a TikTok link when you open it or come back to it, and puts that link in the box. Anything else in the clipboard is ignored. Nothing is sent until you tap Download.</p>

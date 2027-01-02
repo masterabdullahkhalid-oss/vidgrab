@@ -418,7 +418,7 @@ function fill(card, d, link) {
   }
   if (at.video.length && !photos.length && window.OfflineAudioContext) extra.append(mini('text', T.words, async b => {
     try { await helper('words.js'); } catch { say(T.err_net, true); return; }
-    words(card, name, at.video, again('video'), b);
+    words(card, name, at.video, again('video'), b, d.title);
   }));
   if (at.video.length && !photos.length && d.duration > 15 && window.VideoEncoder && window.VideoFrame) extra.append(mini('split', T.wstatus, async b => {
     try { await helper('status.js'); } catch { say(T.err_net, true); return; }
