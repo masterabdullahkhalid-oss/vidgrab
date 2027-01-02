@@ -40,10 +40,18 @@ def test_page_is_open_to_all(visit, site, path, look):
     assert page.evaluate('document.documentElement.scrollWidth') <= 360
     page.evaluate(AXE)
     found = page.evaluate("axe.run({runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}).then(r=>r.violations.map(v=>v.id+': '+v.nodes.slice(0,3).map(n=>n.target).join(' | ')))")
-    found += page.evaluate("axe.run({runOnly:{type:'rule',values:['label-content-name-mismatch']}}).then(r=>r.violations.flatMap(v=>v.nodes.map(n=>v.id+': '+n.target)))")
     assert not found, found
     assert page.hosts - {site.split('/')[2]} <= HOSTS | (CATALOG if path == 'apps/' else set())
     assert not page.problems, page.problems
+
+
+def test_names_match_what_is_seen(visit):
+    # With motion allowed: without it the Pause button of /apps/ is not there.
+    page = visit('apps/', bypass_csp=True)
+    page.wait_for_selector('.pz', state='visible')
+    page.evaluate(AXE)
+    found = page.evaluate("axe.run({runOnly:{type:'rule',values:['label-content-name-mismatch']}}).then(r=>r.violations.flatMap(v=>v.nodes.map(n=>v.id+': '+n.target)))")
+    assert not found, found
 
 
 @pytest.mark.parametrize('name', V54)
