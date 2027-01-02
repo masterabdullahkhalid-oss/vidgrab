@@ -39,6 +39,7 @@ Static pages, no server. The link goes to TikWM and the file comes from TikTok's
 
 - `python build.py` writes all pages. Texts are in `build.py`, `more.py`, `extra.py`, `score.py`, `versus.py`, `langs.py`, `langs2.py`, `langs3.py`, `langs4.py` (Dutch), `story.py`, `guides2.py` and `guides.py`.
 - `app.js` finds and saves the file. `qr.js` draws the code and `clip.js` makes the MP4 of a score, a battle or a photo post; both load only when needed. `style.css` is copied into every page.
+- `/my-tiktok/`: words in `mytiktok_words.py`, look in `mytiktok.css`, reader `mydata.js`, page `mytiktok.js`. Its policy lets nothing out: never add ads, counting or a foreign address there.
 - `vendor/` holds other people's programs, pinned; list each in `CREDITS` (build.py) and `vendor/SHA256SUMS`.
 - `page_dates.json` is written by the build: it keeps the day each page last changed, for the sitemap. Commit it.
 - Tests: `python -m pytest -q tests` (Python, Playwright, Chrome and ffmpeg needed).

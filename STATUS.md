@@ -42,3 +42,22 @@ Tests, 2 Jan 2027: 55 in all (`test_sources` 13 new).
 | 8 `BACKUP-HOSTING.md` | done | way back tried in a separate copy: 0 files differ from v55. The Cloudflare steps are not tried |
 
 Not tested: a real failure of TikWM, slow mobile networks where 8 s may be short, the new sentences by native speakers.
+
+# Stage 3, My TikTok (`/my-tiktok/`, branch stage-3, V=57, NOT live)
+
+Tests: `tests/test_mine.py` 32, with invented files only. 10 languages: en, ur, roman-urdu, hi, ar, id, es, pt, ru, tr.
+
+| Point | State | Proof |
+|---|---|---|
+| 1 who does not follow back, mutual, search, CSV, compare with last time | done | old and new shape of TikTok's file, ZIP and JSON; names are kept only after "Remember for next time" |
+| 2 library of likes and favourites: search, dates, CSV | done | the file holds links and dates only, and the page says so; no mass download |
+| 3 own videos to the 100-link tool | done | 130 links in two lots, handed over after `#`, which is never sent; direct addresses are shown as links |
+| 4 year picture | done | numbers only, hours are called an estimate; 1080x1920 PNG |
+| 5 guide in drawn steps, calendar reminder | done | .ics checked by lines and length, not opened in a real calendar |
+| Nothing leaves the page | done | policy `connect-src 'self'`, no ads, no counting; fetch and picture to another host are blocked in the test |
+| Messages, phone, e-mail, logins, searches | never kept | test with a secret word in each of them |
+| Hostile files | done | script in a name, formula in CSV, `javascript:` link, ZIP that hides 400 MB, broken and wrong files |
+| Size | done | 400,000 watched videos open in 2.4 s with a 4x slower processor |
+
+Not tested: A REAL TikTok data file (the shapes come from what is publicly known; TikTok changes them), a real phone, iPhone,
+TikTok's own menu names in each language, native speakers.

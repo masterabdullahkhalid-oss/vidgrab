@@ -5,7 +5,7 @@ import pytest
 from conftest import LINK, ROOT
 
 AXE = (ROOT / 'tests/tools/axe-4.14.1.min.js').read_text(encoding='utf-8')
-PAGES = ['', 'ur/', 'apps/', 'credits.html', 'mp3/', 'guide/tiktok-video-to-text/']
+PAGES = ['', 'ur/', 'apps/', 'credits.html', 'mp3/', 'guide/tiktok-video-to-text/', 'my-tiktok/', 'ur/my-tiktok/']
 # Who a page may talk to by itself, before anybody presses anything.
 HOSTS = {'gc.zgo.at', 'kmtech.goatcounter.com', 'pagead2.googlesyndication.com', 'www.cloudflare.com'}
 CATALOG = {'raw.githubusercontent.com', 'cdn.jsdelivr.net', 'api.github.com'}  # the list of apps, only on the apps page

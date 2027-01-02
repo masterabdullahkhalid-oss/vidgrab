@@ -33,6 +33,7 @@ import apps_words
 import apps_art
 apps_words.ART |= apps_art.ART
 import share_words
+import mytiktok_words
 from langs2 import BY3, NEW3, PHOTOS3
 from langs3 import BY4, NEW4, PHOTOS4
 
@@ -422,7 +423,8 @@ def news(c, root):
         text = text[:1].upper() + text[1:]
         inner = f'{demo}<h3>{e(name)}</h3><p>{e(text)}</p>'
         out += f'<li><a href="{url}">{inner}</a></li>' if url else f'<li><div>{inner}</div></li>'
-    return f'<section class="news"><h2>{e(h)}</h2><ul class="feat">{out}</ul></section>\n'
+    mine = f'<p class="tomine"><a href="{root}{mine_home(c)}">{icon("check")}{e(mytiktok_words.W[c]["find"])}</a></p>' if c in mytiktok_words.W else ''
+    return f'<section class="news"><h2>{e(h)}</h2><ul class="feat">{out}</ul>{mine}</section>\n'
 
 
 def guide(g):
@@ -505,7 +507,7 @@ PRIVACY = f'''
 <p>Effective 31 December 2026. This page is about VidGrab Web. The Android app has <a href="{SITE}privacy/vidgrab.html">its own policy</a>.</p>
 <h2>What happens to your link</h2>
 <p>VidGrab Web runs in your browser. We have no server and no account system{"" if ADS else " and no ads on this page"}, and we do not receive or keep your links or files.</p>
-<ul class="know"><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page, and <b>Cloudflare</b> delivers it and protects it from attacks. Both receive your IP address and ordinary browser details, as any web host does.</li><li><b>GoatCounter (goatcounter.com)</b> counts visits for us: the page address, the page you came from, your country, browser and screen size. It also counts taps on the banner of our own app, and which steps are used here: paste, download, save, share or an error. Only the name of the step is counted, never your link or the video. It sets no cookies and does not receive the links you enter.</li><li><b>Hugging Face</b> delivers the speech reader the first time you use “What is said”. It receives your IP address, never the video or its words.</li><li><b>Google Translate</b> receives the text only if you choose to open it there.</li></ul>
+<ul class="know"><li><b>My TikTok</b> (the page that opens your TikTok data file) sends nothing at all. The file is read in your browser; the page is not allowed to contact any other address and has no ads and no visitor counting. Only if you press “Remember for next time” are the names of your followers kept, in this browser, until you press “Delete everything”.</li><li><b>TikWM (tikwm.com)</b> receives the link or @username you enter, your IP address and ordinary browser details, to find the file.</li><li><b>TikTok’s file servers</b> receive your IP address and browser details when the cover picture and the file are loaded.</li><li><b>GitHub Pages</b> hosts this page, and <b>Cloudflare</b> delivers it and protects it from attacks. Both receive your IP address and ordinary browser details, as any web host does.</li><li><b>GoatCounter (goatcounter.com)</b> counts visits for us: the page address, the page you came from, your country, browser and screen size. It also counts taps on the banner of our own app, and which steps are used here: paste, download, save, share or an error. Only the name of the step is counted, never your link or the video. It sets no cookies and does not receive the links you enter.</li><li><b>Hugging Face</b> delivers the speech reader the first time you use “What is said”. It receives your IP address, never the video or its words.</li><li><b>Google Translate</b> receives the text only if you choose to open it there.</li></ul>
 <p>The Google Play links on this page carry a tag that says the visit came from here. These services follow their own policies and we do not control them. Do not enter a link that you want to keep private. Your browser keeps an offline copy of this page, which you can remove by clearing its site data.</p>
 {ADS_TEXT}<h2>What stays on your device</h2>
 <p>If you have allowed your browser to let this page read the clipboard, the page looks there for a TikTok link when you open it or come back to it, and puts that link in the box. Anything else in the clipboard is ignored. Nothing is sent until you tap Download.</p>
@@ -548,6 +550,40 @@ CREDITS = f'''
 '''
 
 
+# The page that reads a visitor's own TikTok data file. Its policy lets nothing out: no other host, no ads, no counting.
+CSP_MINE = CSP.replace(" https://gc.zgo.at 'wasm-unsafe-eval'", '').replace("img-src 'self' https: data:", "img-src 'self' blob: data:").replace('media-src https: blob:; ', '').replace("connect-src 'self' https:", "connect-src 'self'").replace('frame-src https://www.tiktok.com; ', '')
+assert 'https:' not in CSP_MINE and 'unsafe-eval' not in CSP_MINE
+mine_home = lambda c: folder(c) + 'my-tiktok/'
+MINE_CSS = re.sub(r'\s*\n\s*', '', (ROOT / 'mytiktok.css').read_text(encoding='utf-8'))
+
+
+def my_tiktok(c):
+    w, root, url = mytiktok_words.W[c], '../' * (1 if c == 'en' else 2), BASE + mine_home(c)
+    home = root + folder(c)
+    alts = '\n' + ''.join(f'<link rel="alternate" hreflang="{k}" href="{BASE}{mine_home(k)}">' for k in mytiktok_words.W) + f'<link rel="alternate" hreflang="x-default" href="{BASE}my-tiktok/">'
+    top = head(c, w['title'], w['desc'], url, root, alts).replace(f'content="{CSP}"', f'content="{CSP_MINE}"').replace(f' data-root="{root}"', f' data-root="{root}" data-home="{home}"', 1).replace('</style>', MINE_CSS + '</style>')
+    assert CSP_MINE in top
+    langs = ''.join(f'<a href="{root}{mine_home(k)}" hreflang="{k}" lang="{k}"{" aria-current=page" if k == c else ""}>{L[k]["name"]}</a>' for k in mytiktok_words.W)
+    step = lambda n, demo: f'<li><div class="mpic" aria-hidden="true">{demo}</div><p>{e(w[n])}</p></li>'
+    row = lambda x, on=False: f'<i class="{"on" if on else ""}">{x}</i>'
+    return top + f'''
+</head><body>
+{bar(c, home, root)}
+<main class="wrap mine"><h1>{e(w['h1'])}</h1><p class="sub">{e(w['sub'])}</p>
+<section id="drop"><input id="file" type="file" accept=".json,.zip,application/json,application/zip" hidden><button id="pick" class="save main1" type="button">{e(w['open'])}</button><p class="user">{e(w['drop'])}</p><button id="demo" class="again" type="button">{e(w['demo'])}</button><p class="safe">{icon('check')}{e(w['private'])}</p></section>
+<p id="said" class="note" role="status"></p>
+<section id="out"></section>
+<p><button id="wipe" class="again" type="button" hidden>{e(w['delete'])}</button></p>
+<h2>{e(w['guide'])}</h2>
+<ol class="msteps">{step('g1', row('☰') + row('Settings and privacy', True) + row('Account'))}{step('g2', row('Download your data') + row('All data', True) + row('JSON', True))}{step('g3', row('1') + row('2') + row('3', True))}{step('g4', row('user_data_tiktok.zip', True))}</ol>
+<p><button id="remind" class="again" type="button">{e(w['remind'])}</button></p>
+<nav class="langs" aria-label="Language">{langs}</nav></main>
+<footer><div class="wrap"><a href="{home}">VidGrab</a> &middot; <a href="{root}privacy.html" hreflang="en">{e(L[c]['privacy'])}</a> &middot; <a href="{root}terms.html" hreflang="en">{e(STORY[c][10])}</a> &middot; <a href="{root}about.html" hreflang="en">{e(STORY[c][11])}</a></div></footer>
+<script type="application/json" id="words">{js({k: v for k, v in w.items() if k not in ('title', 'desc', 'sub', 'g1', 'g2', 'g3', 'g4')})}</script><script src="{root}mydata.js?v={V}"></script><script src="{root}mytiktok.js?v={V}"></script>
+</body></html>
+'''
+
+
 def write(p, s):
     if p.endswith('.html'):
         s = s.replace('@@CHANGED@@', dated(p, s))
@@ -569,9 +605,11 @@ if __name__ == '__main__':
           + '<nav class="langs" aria-label="Language">' + ''.join(f'<a href="/{folder(k)}" hreflang="{k}" lang="{k}">{v["name"]}</a>' for k, v in L.items()) + '</nav></main>' + FOOT.replace('href="./', 'href="/').replace('href="privacy', 'href="/privacy').replace('href="terms', 'href="/terms').replace('href="about', 'href="/about').replace('href="credits', 'href="/credits') + '\n</body></html>\n')
     for c in apps_words.W:
         write(apps_home(c) + 'index.html', apps_page(c))
+    for c in mytiktok_words.W:
+        write(mine_home(c) + 'index.html', my_tiktok(c))
     for g in GUIDES:
         write(f'guide/{g[0]}/index.html', guide(g))
-    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [f'{BASE}guide/{g[0]}/' for g in GUIDES] + [BASE + p for p in ('privacy.html', 'terms.html', 'about.html', 'credits.html')] + [BASE + apps_home(c) for c in apps_words.W]
+    urls = [BASE + folder(c) + end for end in TOOLS for c in L] + [f'{BASE}guide/{g[0]}/' for g in GUIDES] + [BASE + p for p in ('privacy.html', 'terms.html', 'about.html', 'credits.html')] + [BASE + apps_home(c) for c in apps_words.W] + [BASE + mine_home(c) for c in mytiktok_words.W]
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{u}</loc><lastmod>{SEEN[(u[len(BASE):] + 'index.html') if u.endswith('/') else u[len(BASE):]][1]}</lastmod></url>\n' for u in urls) + '</urlset>\n')
     write('manifest.webmanifest', json.dumps({'name': 'VidGrab Web', 'short_name': 'VidGrab', 'description': L['en']['desc'] + ' Also text and subtitles, translation, WhatsApp status parts, ZIP, GIF and profile reports.', 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#07131c', 'theme_color': '#07131c', 'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}], 'share_target': {'action': './', 'method': 'GET', 'enctype': 'application/x-www-form-urlencoded', 'params': {'title': 'title', 'text': 'text', 'url': 'url'}}}, indent=1))
     if OUT == ROOT:
